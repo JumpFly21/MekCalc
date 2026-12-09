@@ -1,0 +1,21 @@
+[package]
+name = "engcalc"
+version = "1.0.0"
+description = "MekCalc - mechanical engineering calculator (SMath/Mathcad style)"
+edition = "2021"
+rust-version = "1.87"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+rfd = "0.15"
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

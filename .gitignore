@@ -1,0 +1,23 @@
+# dependencies and build output
+node_modules/
+desktop/dist/
+desktop/vendor/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/build.log
+
+# built executables and portable app data
+*.exe
+EngCalc-portable/
+desktop/EngCalc-data/
+desktop/MekCalc-data/
+
+# old single-file snapshots (pre-1.0 numbering)
+mech-calc-v*.html
+
+# test output
+tests/report/
+tests/test-results/
+
+# personal coursework used for comparisons
+pkm/

@@ -1,0 +1,16 @@
+{
+  "name": "engcalc-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "oracle": "python oracle/oracle.py",
+    "test": "playwright test",
+    "test:math": "playwright test specs/1-math",
+    "test:sheet": "playwright test specs/2-worksheet",
+    "test:ui": "playwright test specs/3-ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}
