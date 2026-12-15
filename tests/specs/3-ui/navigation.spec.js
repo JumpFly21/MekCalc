@@ -1,7 +1,7 @@
 // Moving around the sheet: zoom (buttons, Ctrl+wheel, Ctrl+0), page views (free / 1 page / 2 pages
 // fitted to the window), page navigation (PgUp/PgDn, ‹ ›), panning (middle mouse, Space+drag),
 // and that clicks / drags still land under the pointer when zoomed.
-import { test, expect } from '../../helpers/app.js';
+import { test, expect, APP_URL } from '../../helpers/app.js';
 import { block, loadSheet } from '../../helpers/ui.js';
 
 const zoom = page => page.evaluate(() => EngCalc.__view ? EngCalc.__view.zoom : +document.querySelector('#zoomSel').value / 100);
@@ -67,7 +67,7 @@ test.describe('Navigation', () => {
     const sw = await page.locator('#sizer').evaluate(e => e.offsetWidth);
     expect(sw).toBeLessThanOrEqual(w);                          // two pages fit side by side, no horizontal scroll
     expect(sw).toBeGreaterThan(w - 30);
-    await expect(page.locator('#pages .pg:not(.out)')).toHaveCount(6);   // 2 across × (2 used rows + 1 empty)
+    await expect(page.locator('#pages .pg:not(.out)')).toHaveCount(4);   // page 2 moved next to page 1: 2 across × (1 used row + 1 empty)
     const z2 = +(await page.locator('#zoomSel').inputValue());
     await page.selectOption('#viewMode', '1');
     const z1 = +(await page.locator('#zoomSel').inputValue());
@@ -191,5 +191,76 @@ test.describe('Navigation', () => {
   test('Greek letters sit near the top of the palette', async ({ app }) => {
     const ids = await app.page.locator('.pal-sec').evaluateAll(e => e.map(x => x.dataset.sec));
     expect(ids.slice(0, 3)).toEqual(['define', 'greek', 'units']);
+  });
+
+  for (const [name, old] of [['first start', null], ['prefs from an older version', { theme: 'light', view: { mode: 'free', zoom: 1.5 } }]]) {
+    test(`standard view is 1 page fitted top to bottom (${name})`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+      const page = await ctx.newPage();
+      await page.goto(APP_URL); await page.waitForFunction(() => window.EngCalc);
+      if (old) {
+        await page.evaluate(o => localStorage.setItem('engcalc.prefs.v1', JSON.stringify(o)), old);
+        await page.reload(); await page.waitForFunction(() => window.EngCalc);
+      }
+      await expect(page.locator('#viewMode')).toHaveValue('1');
+      await expect(page.locator('#fitH')).toHaveAttribute('aria-pressed', 'true');
+      const g = await gaps(page, 1);
+      expect(Math.abs(g.top - g.bottom)).toBeLessThanOrEqual(3);
+      expect(Math.abs(g.left - g.right)).toBeLessThanOrEqual(3);
+      await page.selectOption('#viewMode', 'free');                     // a later choice is kept
+      await page.reload(); await page.waitForFunction(() => window.EngCalc);
+      await expect(page.locator('#viewMode')).toHaveValue('free');
+      await ctx.close();
+    });
+  }
+
+  /** "column,row" page cell of every block (A4 portrait). */
+  const cells = page => page.evaluate(() => EngCalc.sheet.blocks.map(b => `${Math.floor(b.x / (180 * 96 / 25.4))},${Math.floor(b.y / (263 * 96 / 25.4))}`));
+  const at = (x, y, src) => ({ type: 'math', x, y, src });
+
+  test('switching 1 → 2 → 1 pages moves pages side by side and back, results unchanged', async ({ app }) => {
+    const { page } = app;
+    // pages 1, 2, 3 and 5 (page 4 left blank); k is redefined on page 3
+    await loadSheet(page, [at(40, 40, 'k := 2'), at(40, 1000, 'a := k*10 ='), at(300, 1500, 'c := 1'), at(40, 2040, 'k := 3'), at(40, 4100, 'd := k*10 =')]);
+    const val = i => page.locator('.blk').nth(i).locator('.view');
+    const pos = () => page.evaluate(() => EngCalc.sheet.blocks.map(b => [b.x, b.y]));
+    const p0 = await pos();
+    await page.selectOption('#viewMode', '1');
+    expect(await pos()).toEqual(p0);
+    await page.selectOption('#viewMode', '2');
+    expect(await cells(page)).toEqual(['0,0', '1,0', '1,0', '0,1', '0,2']);
+    await expect(val(1)).toContainText('20'); await expect(val(4)).toContainText('30');
+    await page.reload(); await page.waitForFunction(() => window.EngCalc);
+    expect(await cells(page)).toEqual(['0,0', '1,0', '1,0', '0,1', '0,2']);
+    await page.selectOption('#viewMode', '1');
+    expect(await cells(page)).toEqual(['0,0', '0,1', '0,1', '0,2', '0,4']);
+    await expect(val(1)).toContainText('20'); await expect(val(4)).toContainText('30');
+    const p1 = await pos();
+    p1.forEach((q, i) => { expect(Math.abs(q[0] - p0[i][0])).toBeLessThanOrEqual(10); expect(Math.abs(q[1] - p0[i][1])).toBeLessThanOrEqual(10); });
+  });
+
+  test('writing on page 2 and switching to 2 pages shows it next to page 1; undo puts it back', async ({ app }) => {
+    const { page } = app;
+    const [, b] = await loadSheet(page, TWO_PAGES.slice(1));
+    await page.selectOption('#viewMode', '1'); await page.click('#fitH');
+    await page.click('#pgNext');
+    await expect(page.locator('#pgInfo')).toHaveText('2 / 2');
+    await page.selectOption('#viewMode', '2');
+    expect(await cells(page)).toEqual(['0,0', '1,0']);
+    for (const i of [0, 1]) await expect(page.locator('.blk').nth(i)).toBeInViewport();
+    await page.locator('#viewMode').blur();
+    await page.keyboard.press('Control+z');
+    expect(await cells(page)).toEqual(['0,0', '0,1']);
+    await expect(block(page, b).locator('.view')).toContainText('6');
+  });
+
+  test('page order "down" keeps its evaluation order when pages are re-laid', async ({ app }) => {
+    const { page } = app;
+    await loadSheet(page, [at(40, 40, 'k := 1'), at(40, 1100, 'k := 2'), at(760, 40, 'k := 3'), at(760, 1100, 'r := k =')], { pageOrder: 'down' });
+    await page.selectOption('#viewMode', '2');                           // already two wide: nothing moves
+    expect(await cells(page)).toEqual(['0,0', '0,1', '1,0', '1,1']);
+    await page.selectOption('#viewMode', '1');
+    expect(await cells(page)).toEqual(['0,0', '0,1', '0,2', '0,3']);
+    await expect(page.locator('.blk').nth(3).locator('.view')).toContainText('3');
   });
 });

@@ -448,7 +448,7 @@
 <body>
 <header class="bar" id="bar">
   <div class="row">
-    <div class="brand" title="MekCalc v1.1.0"><div><span>∑</span> MekCalc <small class="ver">v1.1</small></div><span id="status" class="status" aria-live="polite"></span></div>
+    <div class="brand" title="MekCalc v1.2.0"><div><span>∑</span> MekCalc <small class="ver">v1.2</small></div><span id="status" class="status" aria-live="polite"></span></div>
     <div class="grp" data-cap="Edit">
       <button id="undo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
     </div>
@@ -511,7 +511,7 @@
       <span class="lbl">View</span>
       <select id="viewMode" aria-label="Layout" title="Layout: free canvas, or pages like SMath (one page / two pages side by side, fitted to the window)">
         <option value="free">Free</option>
-        <option value="1">1 page</option>
+        <option value="1" selected>1 page</option>
         <option value="2">2 pages</option>
       </select>
       <button id="zoomOut" class="ico" title="Zoom out (Ctrl+− or Ctrl+wheel)" aria-label="Zoom out">−</button>
@@ -539,7 +539,7 @@
 </div>
 
 <dialog id="help">
-  <h2>MekCalc v1.1: syntax &amp; shortcuts</h2>
+  <h2>MekCalc v1.2: syntax &amp; shortcuts</h2>
   <table>
     <tr><td>F := 15'kN</td><td>Assign (typing <b>:</b> inserts <b>:=</b>). <code>F = 15'kN</code> also assigns.</td></tr>
     <tr><td>A(d) := pi*d^2/4</td><td>Define a function</td></tr>
@@ -562,7 +562,7 @@
     <tr><td>Ctrl+Space</td><td>Open the units helper anywhere</td></tr>
     <tr><td>Pages</td><td>Dashed lines divide the sheet into paper pages (toolbar: size, orientation, order). Each page prints exactly as laid out; blocks with an orange outline stick out of their page. Enter near a page bottom continues on the next page</td></tr>
     <tr><td>▢ Select · Shift+drag</td><td>Highlight mode: drag a box over blocks (or Ctrl/Shift-click them). Delete removes all highlighted blocks in one undoable step; dragging a highlighted block moves the group. Ctrl+A selects all, Esc clears</td></tr>
-    <tr><td>Moving around</td><td>Ctrl+wheel or Ctrl +/− zoom (Ctrl+0 resets), middle mouse or Space+drag pans, PgUp/PgDn jump page by page, Ctrl+Home / Ctrl+End go to the start / end. Sheet view: free canvas, 1 page, or 2 pages side by side, centred. ↔ fits them side to side, ↕ top to bottom (the wheel then turns pages). The view follows the block you are editing; Enter at the end of a page continues on the next one</td></tr>
+    <tr><td>Moving around</td><td>Ctrl+wheel or Ctrl +/− zoom (Ctrl+0 resets), middle mouse or Space+drag pans, PgUp/PgDn jump page by page, Ctrl+Home / Ctrl+End go to the start / end. Sheet view: free canvas, 1 page, or 2 pages side by side, centred. ↔ fits them side to side, ↕ top to bottom (the wheel then turns pages). The view follows the block you are editing; Enter at the end of a page continues on the next one. Switching between 1 and 2 pages moves the pages below each other / side by side (Ctrl+Z undoes it)</td></tr>
     <tr><td>Moving blocks</td><td>Drag snaps to the 10 px grid and to neighbours (edges, centres, rows, stacked above/below); Alt = free. The sheet scrolls when you drag near its edge. Arrow keys move highlighted blocks (Shift ×5, Alt 1 px)</td></tr>
     <tr><td>⊞ Palette</td><td>Click to insert operators, functions, matrices, units and Greek letters at the cursor (selected text is wrapped, e.g. sqrt(…)). Typed symbols like σ × ≤ √ work too</td></tr>
     <tr><td>📈 Plot</td><td>x–y plot block (toolbar insert mode or palette). Curves use variables/functions defined above, may end with “to unit”; the range may carry units (0'm … L). Hover for values</td></tr>
@@ -636,7 +636,7 @@
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 // Clean copy of this page for "Save HTML" (taken before the app renders anything into it).
 const PRISTINE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML
   .replace(/^<html[^>]*>/, '<html lang="en" data-theme="dark">');
@@ -2092,7 +2092,10 @@ function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 250);
 }
+// Closing the window right after (or during) an edit must not lose it.
+window.addEventListener('pagehide', () => { if (editing) commitEdit(); if (saveTimer) saveNow(); });
 function saveNow() {
+  clearTimeout(saveTimer); saveTimer = null;
   try {
     localStorage.setItem(KEY, JSON.stringify({ app: 'EngCalc', version: APP_VERSION, savedAt: Date.now(), settings, blocks: sheet.blocks }));
     setStatus('Saved');
@@ -2103,6 +2106,8 @@ function loadSaved() {
   return null;
 }
 function savePrefs() { try { localStorage.setItem(PKEY, JSON.stringify(prefs)); } catch (e) {} }
+/** Standard view: one page, fitted top to bottom. */
+const defaultView = () => ({ v: 2, mode: '1', zoom: 1, fit: 'h', lastFit: 'h' });
 function loadPrefs() {
   try {
     const p = JSON.parse(localStorage.getItem(PKEY) || '{}');
@@ -2111,10 +2116,11 @@ function loadPrefs() {
       print: p.print && typeof p.print === 'object' ? p.print : {},
       palette: p.palette && typeof p.palette === 'object' ? p.palette : {},
       snap: p.snap !== false,
-      view: p.view && typeof p.view === 'object'
-        ? { mode: ['free', '1', '2'].includes(p.view.mode) ? p.view.mode : 'free', zoom: +p.view.zoom || 1,
-            fit: p.view.fit === 'h' ? 'h' : p.view.fit ? 'w' : false, lastFit: p.view.lastFit === 'h' ? 'h' : 'w' }
-        : { mode: 'free', zoom: 1 },
+      // "v" marks prefs saved since 1 page / top to bottom became the standard view; older ones start from it once.
+      view: p.view && typeof p.view === 'object' && p.view.v === 2
+        ? { v: 2, mode: ['free', '1', '2'].includes(p.view.mode) ? p.view.mode : '1', zoom: +p.view.zoom || 1,
+            fit: ['w', 'h'].includes(p.view.fit) ? p.view.fit : false, lastFit: p.view.lastFit === 'w' ? 'w' : 'h' }
+        : defaultView(),
     };
   } catch (e) { return { theme: 'dark', dim: 1, print: {}, palette: {}, snap: true }; }
 }
@@ -2248,7 +2254,7 @@ const View = (() => {
   const STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.85, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
   const sizer = document.getElementById('sizer');
   let z = 1;
-  const st = () => { if (!prefs.view) prefs.view = { mode: 'free', zoom: 1 }; return prefs.view; };
+  const st = () => { if (!prefs.view) prefs.view = defaultView(); return prefs.view; };
   const pagesAcross = () => ({ 1: 1, 2: 2 }[st().mode] || 0);
   const PAD = 18;                                        // least desk showing around the pages
   /** Desk left of / above the sheet: centres the pages when they are smaller than the window. */
@@ -2312,11 +2318,51 @@ const View = (() => {
     const i = dir > 0 ? STEPS.findIndex(v => v > z + 1e-3) : STEPS.findLastIndex(v => v < z - 1e-3);
     if (i >= 0) setZoom(STEPS[i]);
   }
+  /**
+   * Re-lay the pages when switching 1 ↔ 2 pages: 1, 2, 3, 4 below each other ↔ 1 2 / 3 4 side by side.
+   * Page order (so evaluation order) stays the same. Sheets laid out wider than that are left alone.
+   * Returns the page cell to show: the one that was in view, at its new place.
+   */
+  function reflow(from, to, at) {
+    const g = Pages.geom(), m = Pages.map(g), cells = [...m.values()];
+    const maxC = Math.max(0, ...cells.map(q => q.c));
+    const split = to === '2' && maxC === 0, stack = to === '1' && from === '2' && maxC === 1;
+    if (!split && !stack) return at;
+    const across = settings.pageOrder === 'across', seq = Pages.order([...m.keys()]);
+    const index = (c, r) => {                             // position in the page sequence; blank pages keep their place
+      if (across) return stack ? r * 2 + c : r;
+      const i = seq.indexOf(Pages.key(c, r));
+      return i < 0 ? 0 : i;
+    };
+    const cell = i => (to === '2' ? [i % 2, Math.floor(i / 2)] : [0, i]);
+    /** Same offset on the new page, on the 10 px grid, never rounded across a page edge. */
+    const place = (v, size, a, b) => {
+      let n = snap(v + (b - a) * size);
+      if (Math.floor(n / size) < b) n += GRID; else if (Math.floor(n / size) > b) n -= GRID;
+      return n;
+    };
+    const before = snapshot(), moves = [];
+    for (const q of cells) {
+      const [c, r] = cell(index(q.c, q.r));
+      if (c !== q.c || r !== q.r) for (const b of q.blocks) moves.push([b, place(b.x, g.pw, q.c, c), place(b.y, g.ph, q.r, r)]);
+    }
+    const [c, r] = cell(index(at.c, at.r));
+    if (moves.length) {
+      pushUndo(before);
+      for (const [b, x, y] of moves) { b.x = x; b.y = y; }
+      settings.pageOrder = 'across';                      // the sequence is now in the positions themselves
+      syncSettingsUI(); refresh();
+    }
+    return { c, r };
+  }
   function setMode(mode) {
-    const at = here();
+    if (editing) commitEdit();
+    let at = here();
+    const from = st().mode;
     st().mode = mode;
     wrap.classList.toggle('pagemode', !!pagesAcross());
-    if (pagesAcross()) { setFit(st().lastFit || 'w'); showPage(at.c, at.r, 'auto'); }
+    at = reflow(from, mode, at);
+    if (pagesAcross()) { setFit(st().lastFit || 'h'); showPage(at.c, at.r, 'auto'); }
     else { st().fit = false; sizeCanvas(); ui(); savePrefs(); }
   }
   function ui() {
@@ -2474,7 +2520,7 @@ const View = (() => {
     if (mod && !e.altKey && (e.key === '-' || e.code === 'NumpadSubtract')) { e.preventDefault(); step(-1); return true; }
     if (mod && !e.altKey && (e.key === '0' || e.code === 'Numpad0')) {
       e.preventDefault();
-      if (pagesAcross()) setFit(st().lastFit || 'w'); else setZoom(1);
+      if (pagesAcross()) setFit(st().lastFit || 'h'); else setZoom(1);
       return true;
     }
     if (isEditing) return false;

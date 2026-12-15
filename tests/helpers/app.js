@@ -10,10 +10,16 @@ import { installSerializer } from './serialize.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const APP_URL = pathToFileURL(path.join(here, '..', '..', 'desktop', 'dist', 'index.html')).href;
 
+/** Most UI tests measure positions at 100 %, so they start in the free view (kept once the app saved its own). */
+const freeView = () => {
+  if (!localStorage.getItem('engcalc.prefs.v1')) localStorage.setItem('engcalc.prefs.v1', JSON.stringify({ view: { v: 2, mode: 'free', zoom: 1, fit: false, lastFit: 'w' } }));
+};
+
 async function openApp(page, url = APP_URL) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(installSerializer);
+  await page.addInitScript(freeView);
   await page.goto(url);
   await page.waitForFunction(() => window.EngCalc && window.__T && window.math && window.katex);
   return errors;
