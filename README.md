@@ -14,7 +14,7 @@ heading and plot blocks anywhere on a grid sheet, and they evaluate top-to-botto
 - **Functions:** user functions, `solve`, range sums and products, matrices, tolerances and ISO 286 fits (`fit(50'mm, "H7/g6")`), and x–y plots.
 - **SMath Studio interop:** import and export of `.sm` worksheets, with equations, units, text, headings, plots and layout.
 - **Sheet and pages:** A4/A3/Letter page grid, page order, and print or PDF in a white report layout. Save HTML gives one self-contained file.
-- **Views:** free canvas, 1 page, or 2 pages side by side. Zoom with Ctrl+wheel, pan with the middle mouse button or Space+drag, and move between pages with PgUp/PgDn.
+- **Views:** free canvas, 1 page, or 2 pages side by side, centred and fitted to the window width or height. Zoom with Ctrl+wheel, pan with the middle mouse button or Space+drag, and move between pages with PgUp/PgDn.
 - **Editing:** dragging snaps to the grid and to neighbouring blocks. Highlight with Shift+drag, nudge with the arrow keys, and Tidy lays blocks out in rows and columns. Undo is available.
 - **Themes:** Dark (default), Night (low blue), Light and Auto, plus a brightness slider.
 

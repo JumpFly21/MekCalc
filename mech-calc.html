@@ -223,7 +223,7 @@
   }
   #sizer { position: relative; }
   #canvas {
-    position: absolute; left: var(--pad, 0px); top: var(--pad, 0px); transform-origin: 0 0;
+    position: absolute; left: var(--padx, 0px); top: var(--pady, 0px); transform-origin: 0 0;
     background-color: var(--paper);
     background-image:
       linear-gradient(var(--grid-major) 1px, transparent 1px),
@@ -366,10 +366,11 @@
   #wrap.pagemode { background: color-mix(in srgb, var(--paper) 55%, #000); }
   :root[data-theme="light"] #wrap.pagemode { background: #c9cdd4; }
   #wrap.pagemode #pages { z-index: 0; isolation: isolate; }
-  #wrap.pagemode #canvas { background: transparent; --pad: 18px; }
+  #wrap.pagemode #canvas { background: transparent; min-width: 0; min-height: 0; }
+  #wrap.pagemode { overflow-y: scroll; }   /* constant scrollbar: the fitted zoom can't flip-flop */
   #wrap.pagemode .pg { border: 0; }
   #wrap.pagemode .pg::before {
-    content: ''; position: absolute; inset: 0 8px 8px 0; z-index: -1;
+    content: ''; position: absolute; inset: 4px; z-index: -1;
     background-color: var(--paper);
     background-image:
       linear-gradient(var(--grid-major) 1px, transparent 1px),
@@ -407,7 +408,7 @@
   :root.select-mode #canvas { cursor: cell; }
   :root.select-mode .blk { cursor: pointer; }
   :root.select-mode .blk .del { display: none !important; }
-  #selBtn.on { background: var(--ctl-on); border-color: var(--accent); }
+  #fitW.on, #fitH.on, #selBtn.on { background: var(--ctl-on); border-color: var(--accent); }
   .selbar {
     position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 15;
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100vw - 24px);
@@ -447,7 +448,7 @@
 <body>
 <header class="bar" id="bar">
   <div class="row">
-    <div class="brand" title="MekCalc v1.0.0"><div><span>∑</span> MekCalc <small class="ver">v1.0</small></div><span id="status" class="status" aria-live="polite"></span></div>
+    <div class="brand" title="MekCalc v1.1.0"><div><span>∑</span> MekCalc <small class="ver">v1.1</small></div><span id="status" class="status" aria-live="polite"></span></div>
     <div class="grp" data-cap="Edit">
       <button id="undo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
     </div>
@@ -516,6 +517,8 @@
       <button id="zoomOut" class="ico" title="Zoom out (Ctrl+− or Ctrl+wheel)" aria-label="Zoom out">−</button>
       <select id="zoomSel" aria-label="Zoom" title="Zoom (Ctrl+0 = 100 %)"></select>
       <button id="zoomIn" class="ico" title="Zoom in (Ctrl++ or Ctrl+wheel)" aria-label="Zoom in">+</button>
+      <button id="fitW" class="ico" aria-pressed="false" title="Fit side to side: pages fill the window width" aria-label="Fit width">↔</button>
+      <button id="fitH" class="ico" aria-pressed="false" title="Fit top to bottom: a whole page is visible, the wheel turns pages" aria-label="Fit height">↕</button>
       <button id="pgPrev" class="ico" title="Previous page (PgUp)" aria-label="Previous page">‹</button>
       <span id="pgInfo" class="pginfo" title="Page in view / pages with content">1 / 1</span>
       <button id="pgNext" class="ico" title="Next page (PgDn)" aria-label="Next page">›</button>
@@ -536,7 +539,7 @@
 </div>
 
 <dialog id="help">
-  <h2>MekCalc v1.0: syntax &amp; shortcuts</h2>
+  <h2>MekCalc v1.1: syntax &amp; shortcuts</h2>
   <table>
     <tr><td>F := 15'kN</td><td>Assign (typing <b>:</b> inserts <b>:=</b>). <code>F = 15'kN</code> also assigns.</td></tr>
     <tr><td>A(d) := pi*d^2/4</td><td>Define a function</td></tr>
@@ -559,7 +562,7 @@
     <tr><td>Ctrl+Space</td><td>Open the units helper anywhere</td></tr>
     <tr><td>Pages</td><td>Dashed lines divide the sheet into paper pages (toolbar: size, orientation, order). Each page prints exactly as laid out; blocks with an orange outline stick out of their page. Enter near a page bottom continues on the next page</td></tr>
     <tr><td>▢ Select · Shift+drag</td><td>Highlight mode: drag a box over blocks (or Ctrl/Shift-click them). Delete removes all highlighted blocks in one undoable step; dragging a highlighted block moves the group. Ctrl+A selects all, Esc clears</td></tr>
-    <tr><td>Moving around</td><td>Ctrl+wheel or Ctrl +/− zoom (Ctrl+0 resets), middle mouse or Space+drag pans, PgUp/PgDn jump page by page, Ctrl+Home / Ctrl+End go to the start / end. Sheet view: free canvas, 1 page, or 2 pages side by side (fitted to the window)</td></tr>
+    <tr><td>Moving around</td><td>Ctrl+wheel or Ctrl +/− zoom (Ctrl+0 resets), middle mouse or Space+drag pans, PgUp/PgDn jump page by page, Ctrl+Home / Ctrl+End go to the start / end. Sheet view: free canvas, 1 page, or 2 pages side by side, centred. ↔ fits them side to side, ↕ top to bottom (the wheel then turns pages). The view follows the block you are editing; Enter at the end of a page continues on the next one</td></tr>
     <tr><td>Moving blocks</td><td>Drag snaps to the 10 px grid and to neighbours (edges, centres, rows, stacked above/below); Alt = free. The sheet scrolls when you drag near its edge. Arrow keys move highlighted blocks (Shift ×5, Alt 1 px)</td></tr>
     <tr><td>⊞ Palette</td><td>Click to insert operators, functions, matrices, units and Greek letters at the cursor (selected text is wrapped, e.g. sqrt(…)). Typed symbols like σ × ≤ √ work too</td></tr>
     <tr><td>📈 Plot</td><td>x–y plot block (toolbar insert mode or palette). Curves use variables/functions defined above, may end with “to unit”; the range may carry units (0'm … L). Hover for values</td></tr>
@@ -633,7 +636,7 @@
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 // Clean copy of this page for "Save HTML" (taken before the app renders anything into it).
 const PRISTINE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML
   .replace(/^<html[^>]*>/, '<html lang="en" data-theme="dark">');
@@ -2109,7 +2112,8 @@ function loadPrefs() {
       palette: p.palette && typeof p.palette === 'object' ? p.palette : {},
       snap: p.snap !== false,
       view: p.view && typeof p.view === 'object'
-        ? { mode: ['free', '1', '2'].includes(p.view.mode) ? p.view.mode : 'free', zoom: +p.view.zoom || 1, fit: !!p.view.fit }
+        ? { mode: ['free', '1', '2'].includes(p.view.mode) ? p.view.mode : 'free', zoom: +p.view.zoom || 1,
+            fit: p.view.fit === 'h' ? 'h' : p.view.fit ? 'w' : false, lastFit: p.view.lastFit === 'h' ? 'h' : 'w' }
         : { mode: 'free', zoom: 1 },
     };
   } catch (e) { return { theme: 'dark', dim: 1, print: {}, palette: {}, snap: true }; }
@@ -2206,13 +2210,13 @@ function wrapLongFormulas() {
 }
 
 function sizeCanvas() {
+  if (View.refit()) return;                              // paper / window changed: refit (sizes the canvas itself)
   let r = 0, btm = 0;
   for (const el of els.values()) {
     r = Math.max(r, el.offsetLeft + el.offsetWidth);
     btm = Math.max(btm, el.offsetTop + el.offsetHeight);
   }
-  const z = View.zoom, pad = View.pad();
-  const vw = (wrap.clientWidth - 2 * pad) / z, vh = (wrap.clientHeight - 2 * pad) / z;
+  const z = View.zoom, vw = wrap.clientWidth / z, vh = wrap.clientHeight / z;
   const g = Pages.geom();
   const cols = Math.max(1, Math.ceil((r + 1) / g.pw)), rows = Math.max(1, Math.ceil((btm + 1) / g.ph));
   const n = View.pagesAcross();
@@ -2222,7 +2226,7 @@ function sizeCanvas() {
     const cols = pc, rows = pr;
     // Page view: whole pages only (n across, or more if blocks already sit further right) + one empty page below.
     canvas.style.width = Math.max(n, cols) * g.pw + 'px';
-    canvas.style.height = Math.max(vh, (rows + 1) * g.ph) + 'px';
+    canvas.style.height = (rows + 1) * g.ph + 'px';
   } else if (settings.showPages) {
     // Whole pages, plus a peek at the next page to the right and below to drag/type into.
     canvas.style.width = Math.max(vw, cols * g.pw + g.pw * 0.35) + 'px';
@@ -2246,47 +2250,84 @@ const View = (() => {
   let z = 1;
   const st = () => { if (!prefs.view) prefs.view = { mode: 'free', zoom: 1 }; return prefs.view; };
   const pagesAcross = () => ({ 1: 1, 2: 2 }[st().mode] || 0);
-  const pad = () => (pagesAcross() ? 18 : 0);
-  /** Size the scroll area to the zoomed sheet. */
-  function sync() {
-    const p = pad();
-    sizer.style.width = Math.ceil(canvas.offsetWidth * z + 2 * p) + 'px';
-    sizer.style.height = Math.ceil(canvas.offsetHeight * z + 2 * p) + 'px';
+  const PAD = 18;                                        // least desk showing around the pages
+  /** Desk left of / above the sheet: centres the pages when they are smaller than the window. */
+  function pad() {
+    const n = pagesAcross(); if (!n) return { x: 0, y: 0 };
+    return {
+      x: Math.max(PAD, Math.floor((wrap.clientWidth - n * Pages.geom().pw * z) / 2)),
+      y: Math.max(PAD, Math.floor((wrap.clientHeight - canvas.offsetHeight * z) / 2)),
+    };
   }
+  /** Size the scroll area to the zoomed sheet and centre the sheet in it. */
+  function sync() {
+    const p = pad(), w = canvas.offsetWidth * z + 2 * p.x, h = canvas.offsetHeight * z + 2 * p.y;
+    canvas.style.setProperty('--padx', p.x + 'px');
+    canvas.style.setProperty('--pady', p.y + 'px');
+    sizer.style.width = Math.abs(w - wrap.clientWidth) < 3 ? '100%' : Math.ceil(w) + 'px';
+    sizer.style.height = Math.ceil(h) + 'px';
+  }
+  const clampZoom = v => Math.max(0.25, Math.min(3, Math.round(v * 1000) / 1000));
+  /** Zoom at which the page (or pair) fills the window: 'w' side to side, 'h' top to bottom. */
   function fitZoom() {
     const n = pagesAcross(); if (!n) return z;
     const g = Pages.geom();
-    return Math.max(0.25, Math.min(3, (wrap.clientWidth - 2 * pad() - 4) / (n * g.pw)));
+    if (st().fit !== 'h') return clampZoom((wrap.clientWidth - 2 * PAD - 2) / (n * g.pw));
+    const f = (wrap.offsetHeight - 2 * PAD) / g.ph;
+    // wider than the window: leave room for the horizontal scrollbar
+    return clampZoom(n * g.pw * f + 2 * PAD > wrap.clientWidth ? f - (wrap.offsetWidth - wrap.clientWidth) / g.ph : f);
+  }
+  let fitting = false;
+  /** Re-apply the fit if the window or paper changed; true when it did (the canvas is then already sized). */
+  function refit() {
+    if (fitting || !st().fit || !pagesAcross() || !wrap.clientWidth || Math.abs(fitZoom() - z) < 0.002) return false;
+    const at = here();
+    setZoom(fitZoom(), undefined, undefined, true);
+    showPage(at.c, at.r, 'auto');
+    return true;
   }
   /** Set the zoom, keeping the sheet point under (cx, cy) – or the view centre – where it is. */
   function setZoom(nz, cx, cy, keepFit) {
-    nz = Math.max(0.25, Math.min(3, Math.round(nz * 1000) / 1000));
     const w = wrap.getBoundingClientRect();
     const ax = cx === undefined ? wrap.clientWidth / 2 : cx - w.left, ay = cy === undefined ? wrap.clientHeight / 2 : cy - w.top;
     const at = toCanvas(w.left + ax, w.top + ay);
     if (!keepFit) st().fit = false;
-    z = nz; st().zoom = z;
+    z = clampZoom(nz); st().zoom = z;
     canvas.style.transform = z === 1 ? '' : `scale(${z})`;
-    sizeCanvas();
+    fitting = true;
+    try { sizeCanvas(); } finally { fitting = false; }
     const p = pad();
-    wrap.scrollLeft = at.x * z + p - ax; wrap.scrollTop = at.y * z + p - ay;
+    wrap.scrollLeft = at.x * z + p.x - ax; wrap.scrollTop = at.y * z + p.y - ay;
     ui(); savePrefs();
+  }
+  /** Fit side to side ('w') or top to bottom ('h'). From the free canvas this opens the 1-page view. */
+  function setFit(kind) {
+    const at = here();
+    if (!pagesAcross()) { st().mode = '1'; wrap.classList.add('pagemode'); }
+    st().fit = st().lastFit = kind;
+    setZoom(fitZoom(), undefined, undefined, true);
+    showPage(at.c, at.r, 'auto');
   }
   function step(dir) {
     const i = dir > 0 ? STEPS.findIndex(v => v > z + 1e-3) : STEPS.findLastIndex(v => v < z - 1e-3);
     if (i >= 0) setZoom(STEPS[i]);
   }
   function setMode(mode) {
-    st().mode = mode; st().fit = mode !== 'free';
+    const at = here();
+    st().mode = mode;
     wrap.classList.toggle('pagemode', !!pagesAcross());
-    if (st().fit) setZoom(fitZoom(), undefined, undefined, true); else { sizeCanvas(); ui(); savePrefs(); }
-    if (pagesAcross()) wrap.scrollLeft = 0;
+    if (pagesAcross()) { setFit(st().lastFit || 'w'); showPage(at.c, at.r, 'auto'); }
+    else { st().fit = false; sizeCanvas(); ui(); savePrefs(); }
   }
   function ui() {
     const sel = $('#zoomSel'), pct = Math.round(z * 100);
     const opts = [...new Set([...STEPS.map(v => Math.round(v * 100)), pct])].sort((a, b) => a - b);
     sel.innerHTML = opts.map(v => `<option value="${v}"${v === pct ? ' selected' : ''}>${v} %</option>`).join('') +
-      (pagesAcross() ? `<option value="fit">Fit ${pagesAcross() === 1 ? 'page' : '2 pages'}</option>` : '');
+      '<option value="w">Fit ↔</option><option value="h">Fit ↕</option>';
+    for (const [id, kind] of [['#fitW', 'w'], ['#fitH', 'h']]) {
+      const on = !!pagesAcross() && st().fit === kind;
+      $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', String(on));
+    }
     $('#viewMode').value = st().mode;
     pageInfo();
   }
@@ -2295,11 +2336,37 @@ const View = (() => {
     const g = Pages.geom(), m = Pages.map(g);
     return Pages.order([...m.keys()]).map(k => { const [c, r] = k.split(',').map(Number); return { c, r, x: c * g.pw, y: r * g.ph }; });
   }
-  function current(list) {
-    const g = Pages.geom(), w = wrap.getBoundingClientRect();
+  /** Page cell in view (page views: the left page of the pair). */
+  function here() {
+    const g = Pages.geom(), w = wrap.getBoundingClientRect(), n = pagesAcross();
     const p = toCanvas(w.left + wrap.clientWidth / 2, w.top + Math.min(wrap.clientHeight / 3, 200));
-    const c = Math.floor(p.x / g.pw), r = Math.floor(p.y / g.ph);
-    let i = list.findIndex(q => q.c === c && q.r === r);
+    const r = Math.max(0, Math.floor(p.y / g.ph));
+    if (!n) return { c: Math.max(0, Math.floor(p.x / g.pw)), r };
+    return { c: Math.max(0, Math.round((p.x / g.pw - n / 2) / n)) * n, r };
+  }
+  /** Scroll so page (c, r) – with its neighbour in the 2-page view – is centred, or starts at the top if taller. */
+  function showPage(c, r, behavior = smooth()) {
+    const g = Pages.geom(), p = pad(), n = pagesAcross();
+    const c0 = n ? Math.floor(c / n) * n : c;
+    const roomX = n ? Math.max(PAD, (wrap.clientWidth - n * g.pw * z) / 2) : 12;
+    const roomY = n ? Math.max(PAD, (wrap.clientHeight - g.ph * z) / 2) : 12;
+    wrap.scrollTo({ left: Math.max(0, c0 * g.pw * z + p.x - roomX), top: Math.max(0, r * g.ph * z + p.y - roomY), behavior });
+  }
+  /** Stops for PgUp/PgDn and the wheel: pages with content; page views add the empty page at the end. */
+  function stops() {
+    const n = pagesAcross(), list = pageList();
+    if (!n) return list;
+    const out = [], seen = new Set();
+    const last = Math.max(0, ...list.map(q => q.r + 1));
+    for (const q of [...list, { c: 0, r: last }]) {
+      const c = Math.floor(q.c / n) * n, k = c + ',' + q.r;
+      if (!seen.has(k)) { seen.add(k); out.push({ c, r: q.r }); }
+    }
+    return out;
+  }
+  function current(list) {
+    const { c, r } = here(), n = pagesAcross() || 1;
+    let i = list.findIndex(q => Math.floor(q.c / n) * n === c && q.r === r);
     if (i < 0) {   // between pages: nearest one above / left
       i = 0;
       list.forEach((q, k) => { if (q.r < r || (q.r === r && q.c <= c)) i = k; });
@@ -2311,16 +2378,29 @@ const View = (() => {
     $('#pgInfo').textContent = list.length ? `${current(list) + 1} / ${list.length}` : '– / 0';
   }
   function goPage(dir) {
-    const list = pageList(); if (!list.length) return;
-    const i = Math.max(0, Math.min(list.length - 1, current(list) + dir));
-    const q = list[i], p = pad();
-    wrap.scrollTo({ left: pagesAcross() ? wrap.scrollLeft : Math.max(0, q.x * z + p - 12), top: Math.max(0, q.y * z + p - 12), behavior: smooth() });
+    const list = stops(); if (!list.length) return;
+    const q = list[Math.max(0, Math.min(list.length - 1, current(list) + dir))];
+    showPage(q.c, q.r);
+  }
+  /** Page views follow the block being edited, so typing past a page end turns the page. */
+  function follow(id) {
+    const b = find(id), el = els.get(id);
+    if (!b || !el || !pagesAcross()) return;
+    const [c, r] = Pages.cellOf(b, Pages.geom()), n = pagesAcross(), at = here();
+    const v = wrap.getBoundingClientRect(), e = el.getBoundingClientRect();
+    const seen = e.top >= v.top && e.bottom <= v.bottom && e.left >= v.left && e.left < v.right;
+    const turned = at.r !== r || at.c !== Math.floor(c / n) * n;
+    if (!seen || (turned && st().fit === 'h')) {
+      if (turned) showPage(c, r, 'auto');
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });   // lower on a page taller than the window
+    }
   }
   const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
   function home() { wrap.scrollTo({ left: 0, top: 0, behavior: smooth() }); }
   function end() {
     const last = sheet.blocks.reduce((a, b) => (!a || b.y > a.y ? b : a), null);
-    if (last) { const el = els.get(last.id); wrap.scrollTo({ left: Math.max(0, last.x * z - 40), top: Math.max(0, (last.y + (el ? el.offsetHeight : 0)) * z - wrap.clientHeight + 80), behavior: smooth() }); }
+    if (last) { const el = els.get(last.id); if (pagesAcross() && st().fit === 'h') { showPage(...Pages.cellOf(last, Pages.geom())); return; }
+      wrap.scrollTo({ left: Math.max(0, last.x * z - 40), top: Math.max(0, (last.y + (el ? el.offsetHeight : 0)) * z + pad().y - wrap.clientHeight + 80), behavior: smooth() }); }
   }
 
   /* ---- panning: middle mouse, or hold Space and drag ---- */
@@ -2346,15 +2426,29 @@ const View = (() => {
   window.addEventListener('blur', () => panReady(false));
 
   /* ---- Ctrl+wheel / pinch zoom around the pointer ---- */
+  let wheelSum = 0, wheelLast = 0, wheelLock = 0;
   wrap.addEventListener('wheel', e => {
-    if (!e.ctrlKey && !e.metaKey) return;
+    if (!e.ctrlKey && !e.metaKey) {
+      // Whole page in view (fit top to bottom): the wheel turns one page at a time.
+      if (!pagesAcross() || st().fit !== 'h' || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || drag || marquee) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now - wheelLast > 250) wheelSum = 0;
+      wheelLast = now;
+      if (now < wheelLock) return;
+      wheelSum += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      if (Math.abs(wheelSum) < 50) return;                // small touchpad deltas add up first
+      goPage(wheelSum > 0 ? 1 : -1);
+      wheelSum = 0; wheelLock = now + 350;
+      return;
+    }
     e.preventDefault();
     const d = Math.max(-200, Math.min(200, e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY));
     setZoom(z * Math.exp(-d * 0.0022), e.clientX, e.clientY);
   }, { passive: false });
   let infoRaf = 0;
   wrap.addEventListener('scroll', () => { if (!infoRaf) infoRaf = requestAnimationFrame(() => { infoRaf = 0; pageInfo(); }); });
-  new ResizeObserver(() => { if (st().fit && pagesAcross()) { const f = fitZoom(); if (Math.abs(f - z) > 0.002) setZoom(f, undefined, undefined, true); } else sizeCanvas(); })
+  new ResizeObserver(() => sizeCanvas())
     .observe(wrap);
 
   function init() {
@@ -2365,8 +2459,10 @@ const View = (() => {
     $('#zoomIn').addEventListener('click', () => step(1));
     $('#zoomOut').addEventListener('click', () => step(-1));
     $('#zoomSel').addEventListener('change', e => {
-      if (e.target.value === 'fit') { st().fit = true; setZoom(fitZoom(), undefined, undefined, true); } else setZoom(+e.target.value / 100);
+      if (/^[wh]$/.test(e.target.value)) setFit(e.target.value); else setZoom(+e.target.value / 100);
     });
+    $('#fitW').addEventListener('click', () => setFit('w'));
+    $('#fitH').addEventListener('click', () => setFit('h'));
     $('#pgPrev').addEventListener('click', () => goPage(-1));
     $('#pgNext').addEventListener('click', () => goPage(1));
     ui();
@@ -2378,7 +2474,7 @@ const View = (() => {
     if (mod && !e.altKey && (e.key === '-' || e.code === 'NumpadSubtract')) { e.preventDefault(); step(-1); return true; }
     if (mod && !e.altKey && (e.key === '0' || e.code === 'Numpad0')) {
       e.preventDefault();
-      if (pagesAcross()) { st().fit = true; setZoom(fitZoom(), undefined, undefined, true); } else setZoom(1);
+      if (pagesAcross()) setFit(st().lastFit || 'w'); else setZoom(1);
       return true;
     }
     if (isEditing) return false;
@@ -2390,7 +2486,7 @@ const View = (() => {
   }
   return {
     get zoom() { return z; }, get panning() { return !!pan || space; },
-    pad, pagesAcross, sync, setZoom, setMode, step, goPage, init, key, pageInfo,
+    pagesAcross, sync, refit, setZoom, setMode, setFit, step, goPage, follow, init, key, pageInfo,
   };
 })();
 
@@ -2554,7 +2650,8 @@ function startEdit(id, snap0) {
   inp.addEventListener('click', () => { if (UnitHelper.open) UnitHelper.update(inp); });
   inp.addEventListener('blur', () => { if (editing && editing.input === inp) commitEdit(); });
   setTimeout(() => {
-    inp.focus();
+    inp.focus({ preventScroll: !!View.pagesAcross() });
+    View.follow(id);
     const n = inp.value.length;
     try { inp.setSelectionRange(n, n); } catch (e) {}
   }, 0);
@@ -2865,14 +2962,22 @@ function newBlockBelow(id, type = 'math') {
   if (!b || !el) return;
   const s0 = snapshot();
   let y = snap(b.y + el.offsetHeight + 12);
-  const x = b.x;
-  if (settings.showPages) {
-    // Don't start a block across a page break: continue at the top of the next page down.
-    const g = Pages.geom(), row = Math.floor(b.y / g.ph);
-    if (y + 30 > (row + 1) * g.ph) y = snap((row + 1) * g.ph + 20);
+  let x = b.x, right = -1;
+  const g = Pages.geom(), n = View.pagesAcross();
+  if (settings.showPages || n) {
+    // Don't start a block across a page break: continue at the top of the next page
+    // (the right-hand one in the 2-page view when pages run across, else the one below).
+    const [col, row] = Pages.cellOf(b, g);
+    if (y + 30 > (row + 1) * g.ph) {
+      if (n === 2 && settings.pageOrder === 'across') {
+        if (col % 2 === 0) { right = col + 1; x = snap(b.x + g.pw); y = snap(row * g.ph + 20); }
+        else { x = snap(Math.max(0, b.x - g.pw)); y = snap((row + 1) * g.ph + 20); }
+      } else y = snap((row + 1) * g.ph + 20);
+    }
   }
   const clash = sheet.blocks.some(o => o !== b && o.y >= y - 5 && o.y < y + 35 && Math.abs(o.x - x) < 260);
-  if (clash) sheet.blocks.forEach(o => { if (o !== b && o.y >= y - 5) o.y += 50; });
+  // going to the right-hand page only makes room there, never on the page being left
+  if (clash) sheet.blocks.forEach(o => { if (o !== b && o.y >= y - 5 && (right < 0 || Pages.cellOf(o, g)[0] === right)) o.y += 50; });
   createBlock(type, x, y, s0);
 }
 
@@ -3130,8 +3235,8 @@ function nudgeSelected(ddx, ddy) {
 const Palette = (() => {
   // [label, insert template ("|" = cursor / wraps the selection), tooltip, css class]
   // '§Title' starts a sub-heading row inside a section.
-  // Order: what an engineering sheet needs most often first (definitions, units, numbers, functions),
-  // specialised tools (tolerances, logic, matrices, plot, Greek) below; the last ones start folded.
+  // Order: what an engineering sheet needs most often first (definitions, Greek names, units, numbers, functions),
+  // specialised tools (tolerances, logic, matrices, plot) below; the last ones start folded.
   const U = (l, ins, tip) => [l, ins, tip || 'Unit ' + ins.slice(1), 'unit'];
   const SECTIONS = [
     { id: 'define', title: 'Define & show', cols: 3, items: [
@@ -3139,6 +3244,10 @@ const Palette = (() => {
       ["'u", "'", "Unit: 15'kN"], ['→ unit', ' to ', 'Convert result to a unit: … to kN*m', 'fn'], ["= 'u", " = '", "Show result in a unit (= 'N*m)", 'fn'],
       ['x.□', '.', 'Subscript: t.1 → t₁'], ['if', '(| ? a : b)', 'Condition: (test ? value_if_true : value_if_false)', 'fn'],
       ['solve', ' := solve(| = 0) =', 'Solve: a, b := solve(eq1; eq2) = (put the unknowns before :=)', 'fn'],
+    ] },
+    { id: 'greek', title: 'Greek letters', cols: 6, items: [
+      ...'α β γ δ ε ζ η θ ϑ ι κ λ μ ν ξ π ρ σ τ υ φ χ ψ ω'.split(' ').map(c => [c, c, '']),
+      ...'Γ Δ Θ Λ Ξ Π Σ Υ Φ Ψ Ω'.split(' ').map(c => [c, c, '']),
     ] },
     { id: 'units', title: 'Units', cols: 4, items: [
       ['§Force · moment'], U('N', "'N"), U('kN', "'kN"), U('N·m', "'N*m"), U('kN·m', "'kN*m"),
@@ -3196,10 +3305,6 @@ const Palette = (() => {
     ] },
     { id: 'plot', title: 'Plot', cols: 2, items: [
       ['📈 x–y plot', '@plot', 'Insert a plot block below the last edited block', 'fn wide'],
-    ] },
-    { id: 'greek', title: 'Greek letters', cols: 6, items: [
-      ...'α β γ δ ε ζ η θ ϑ ι κ λ μ ν ξ π ρ σ τ υ φ χ ψ ω'.split(' ').map(c => [c, c, '']),
-      ...'Γ Δ Θ Λ Ξ Π Σ Υ Φ Ψ Ω'.split(' ').map(c => [c, c, '']),
     ] },
   ];
 

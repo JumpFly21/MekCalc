@@ -5,7 +5,7 @@ Playwright tests that drive the real app (`desktop/dist/index.html`, the same fi
 ```powershell
 cd "D:\Python Scripts\Calculator\tests"
 npm install          # first time only
-npm test             # all 419 tests, about 30 s
+npm test             # all 425 tests, about 30 s
 npm run test:math    # or test:sheet / test:ui
 npm run report       # HTML report of the last run
 npm run oracle       # regenerate fixtures/oracle.json (Python + SymPy)

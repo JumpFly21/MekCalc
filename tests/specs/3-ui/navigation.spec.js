@@ -112,4 +112,84 @@ test.describe('Navigation', () => {
     expect(await page.evaluate(() => EngCalc.sheet.blocks.map(b => b.id))).toEqual(ids);
     await expect(page.locator('.blk .ed')).toHaveCount(0);
   });
+
+  /** Gaps between the window edges and the page group (n pages across, in row r). */
+  const gaps = (page, n, r = 0) => page.evaluate(([n, r]) => {
+    const w = document.querySelector('#wrap'), v = w.getBoundingClientRect();
+    const pg = [...document.querySelectorAll('#pages .pg')].map(e => e.getBoundingClientRect());
+    const tops = [...new Set(pg.map(b => Math.round(b.top)))].sort((a, b) => a - b);
+    const row = pg.filter(b => Math.round(b.top) === tops[r]).sort((a, b) => a.left - b.left).slice(0, n);
+    return { left: row[0].left - v.left, right: v.left + w.clientWidth - row.at(-1).right,
+      top: row[0].top - v.top, bottom: v.top + w.clientHeight - row[0].bottom };
+  }, [n, r]);
+
+  for (const n of [1, 2]) {
+    test(`${n}-page view: fit side to side and top to bottom, pages centred`, async ({ app }) => {
+      const { page } = app;
+      await loadSheet(page, TWO_PAGES);
+      await page.selectOption('#viewMode', String(n));
+      await page.click('#fitW');
+      let g = await gaps(page, n);
+      expect(Math.abs(g.left - g.right)).toBeLessThanOrEqual(3);
+      expect(g.left).toBeLessThan(24);
+      await page.click('#fitH');
+      await expect(page.locator('#fitH')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('#fitW')).toHaveAttribute('aria-pressed', 'false');
+      g = await gaps(page, n);
+      expect(Math.abs(g.left - g.right)).toBeLessThanOrEqual(3);
+      expect(Math.abs(g.top - g.bottom)).toBeLessThanOrEqual(3);
+      expect(g.top).toBeGreaterThan(10);
+      await page.setViewportSize({ width: 1100, height: 600 });        // refits with the window
+      await expect.poll(async () => { const q = await gaps(page, n); return Math.abs(q.top - q.bottom) <= 3 && q.top > 10 && Math.abs(q.left - q.right) <= 3; }).toBe(true);
+      await page.selectOption('#orient', 'landscape');                  // and with the paper
+      await expect.poll(async () => { const q = await gaps(page, n); return Math.abs(q.top - q.bottom) <= 3 && q.top > 10; }).toBe(true);
+    });
+  }
+
+  test('fit top to bottom: the wheel turns one page at a time', async ({ app }) => {
+    const { page } = app;
+    await loadSheet(page, TWO_PAGES);
+    await page.selectOption('#viewMode', '1'); await page.click('#fitH');
+    const w = await page.locator('#wrap').boundingBox();
+    await page.mouse.move(w.x + w.width / 2, w.y + w.height / 2);
+    await page.mouse.wheel(0, 120);
+    await expect(page.locator('#pgInfo')).toHaveText('2 / 2');
+    await expect.poll(async () => { const g = await gaps(page, 1, 1); return Math.abs(g.top - g.bottom) <= 3; }).toBe(true);
+    await page.waitForTimeout(400);
+    await page.mouse.wheel(0, -120);
+    await expect(page.locator('#pgInfo')).toHaveText('1 / 2');
+  });
+
+  test('a page to the right is reachable in the 1-page view', async ({ app }) => {
+    const { page } = app;
+    await loadSheet(page, [{ type: 'math', x: 40, y: 40, src: 'a := 1' }, { type: 'math', x: 760, y: 40, src: 'b := 2' }]);
+    await page.selectOption('#viewMode', '1');
+    await page.click('#pgNext');
+    await expect(page.locator('#pgInfo')).toHaveText('2 / 2');
+    await expect(page.locator('.blk').nth(1)).toBeInViewport();
+  });
+
+  test('Enter at the end of a page continues on the next page and the view follows', async ({ app }) => {
+    const { page } = app;
+    const sheet = [{ type: 'math', x: 40, y: 40, src: 'a := 1' }, { type: 'math', x: 40, y: 960, src: 'b := 2' }];
+    for (const [mode, cell] of [['1', [0, 1]], ['2', [1, 0]]]) {
+      const [, b] = await loadSheet(page, sheet);
+      await page.selectOption('#viewMode', mode); await page.click('#fitH');
+      await block(page, b).click();
+      await expect(page.locator('.blk .ed')).toBeFocused();
+      await page.keyboard.press('Enter');
+      const ed = page.locator('.blk .ed');
+      await expect(ed).toHaveValue('');
+      await expect(ed).toBeFocused();
+      await expect(ed).toBeInViewport({ ratio: 0.99 });
+      const at = await ed.evaluate(e => { const k = e.closest('.blk'); return [k.offsetLeft, k.offsetTop]; });
+      expect([Math.floor(at[0] / 680.3), Math.floor(at[1] / 994)]).toEqual(cell);
+      await page.keyboard.press('Escape');
+    }
+  });
+
+  test('Greek letters sit near the top of the palette', async ({ app }) => {
+    const ids = await app.page.locator('.pal-sec').evaluateAll(e => e.map(x => x.dataset.sec));
+    expect(ids.slice(0, 3)).toEqual(['define', 'greek', 'units']);
+  });
 });
