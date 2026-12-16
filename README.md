@@ -12,7 +12,7 @@ heading and plot blocks anywhere on a grid sheet, and they evaluate top-to-botto
 - **Units:** apostrophe or space syntax (`15'kN`, `7,5 kW`, `1'min 14's`). Use `to` or `= 'unit` to convert, and you get clear unit-mismatch messages. Roots and powers keep their units (`∛(N·mm/MPa)` → mm).
 - **Polish keyboard friendly:** decimal comma outside function calls, `;` as the argument separator, and NumpadDecimal handling.
 - **Functions:** user functions, `solve`, range sums and products, matrices, tolerances and ISO 286 fits (`fit(50'mm, "H7/g6")`), and x–y plots.
-- **Find values:** a block that tries lists or ranges of inputs (`z.1 = 20..45`, `m.n = 2; 2,5; 3'mm`), recalculates everything above it and lists the combinations whose results fall in the range you want. One click writes a row into the sheet.
+- **Find values:** a block that tries lists or ranges of inputs (`z.1 = 20..45`, `m.n = 2; 2,5; 3'mm`), recalculates the sheet and lists the combinations whose results fall in the range you want. Values that belong together, such as the strengths and hardness of a material, change as a set. One click writes a row into the sheet.
 - **SMath Studio interop:** import and export of `.sm` worksheets, with equations, units, text, headings, plots and layout.
 - **Sheet and pages:** A4/A3/Letter page grid, page order, and print or PDF in a white report layout. Save HTML gives one self-contained file.
 - **Views:** 1 page (standard, fitted top to bottom), 2 pages side by side, or a free canvas. Pages are centred and fitted to the window width or height, and move side by side when you switch to 2 pages. Zoom with Ctrl+wheel, pan with the middle mouse button or Space+drag, and move between pages with PgUp/PgDn.
@@ -51,7 +51,7 @@ See [tests/README.md](tests/README.md) for what is covered.
 
 - The JavaScript API (`window.EngCalc`) and the sheet file format id (`"app": "EngCalc"`) keep their original names, so existing sheets still open.
 - Versions follow [Semantic Versioning](https://semver.org).
-- Sheets with a Find block need version 1.3.0 or newer; older versions leave that block out.
+- Sheets with a Find block need version 1.3.0 or newer; older versions leave that block out. Sets of linked values (materials) need 1.4.0.
 - Version 1.0.0 is the first release under the MekCalc name.
 
 ## License

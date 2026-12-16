@@ -117,3 +117,51 @@ test('names that are also units (S, N) and units in an expression are drawn prop
   await expect(heads.nth(0)).toContainText('N');
   expect(await heads.nth(1).locator('.mathnormal').first().textContent()).toBe('S');
 });
+
+const GEAR = [math(20, "σ.Hlim := 400'MPa"), math(60, "σ.Flim := 200'MPa"), math(100, 'HB := 180'), math(140, 'z := 20'),
+  math(180, "S := σ.Hlim*z/(10000'MPa)*(1,2 - (HB - 130)/1700) =")];
+
+test('values that belong together change together (material)', async ({ app }) => {
+  const { page } = app;
+  const ids = await loadSheet(page, [...GEAR, { type: 'text', x: 400, y: 20, src: 'Steel E335, 180 HB' },
+    find(240, ['material: σ.Hlim; σ.Flim; HB', 'E335: 400; 200; 180', "C45: 0,59'GPa; 200; 185", '42CrMo4: 670; 290; 280'], ['S >= 1'])]);
+  const b = block(page, ids[6]);
+  const r = await rows(b);
+  expect(r[1][1]).toBe('590 MPa');                                           // typed in GPa, shown like the rest of the column
+  expect(r.map(x => x[0])).toEqual(['E335', 'C45', '42CrMo4']);              // 3 choices, not 3 × 3 × 3
+  expect(r[2].slice(1, 4)).toEqual(['670 MPa', '290 MPa', '280']);
+  for (const [k, hl, hb] of [[0, 400, 180], [1, 590, 185], [2, 670, 280]])
+    expect(parseFloat(r[k][4])).toBeCloseTo(hl * 20 / 10000 * (1.2 - (hb - 130) / 1700), 3);
+  await expect(b.locator('tr.now .find-nm')).toHaveText('E335');
+  await b.locator('.find-use').last().click();
+  expect(await page.evaluate(() => EngCalc.sheet.blocks.slice(0, 3).map(x => x.src))).toEqual(["σ.Hlim := 670'MPa", "σ.Flim := 290'MPa", 'HB := 280']);
+  await expect(page.locator('#toast')).toContainText('a text on the sheet still says E335');
+  await page.keyboard.press('Control+z');
+  expect(await page.evaluate(() => EngCalc.sheet.blocks[0].src)).toBe("σ.Hlim := 400'MPa");
+});
+
+test('a set combines with other values, and mistakes in it are explained', async ({ app }) => {
+  const { page } = app;
+  const go = async vary => block(page, (await loadSheet(page, [...GEAR, find(240, vary, ['S >= 1'])]))[5]);
+  await expect((await go(['m: σ.Hlim; HB', 'A: 400; 180', 'B: 670; 280', 'z = 10..19'])).locator('.find-hd')).toContainText('of 20 fit');
+  await expect((await go(['m: σ.Hlim; HB', 'A: 400'])).locator('.msg')).toContainText('needs 2 values');
+  await expect((await go(['A: 400; 180'])).locator('.msg')).toContainText('first name the values');
+  await expect((await go(['m: σ.Hlim; HB'])).locator('.msg')).toContainText('add a line for each choice');
+});
+
+test('a result further down the sheet can be used; only then do changes there matter', async ({ app }) => {
+  const { page } = app;
+  const ids = await loadSheet(page, [math(20, 'z := 20'), math(60, 'a := 2*z ='), find(120, ['z = 10..12'], ['a', 'low >= 34']), math(500, 'k := 3'), math(540, 'low := k*z =')]);
+  expect(await rows(block(page, ids[2]))).toEqual([['10', '20', '30'], ['11', '22', '33'], ['12', '24', '36']]);
+  await block(page, ids[2]).locator('.find-use').last().click();
+  expect(await page.evaluate(() => EngCalc.sheet.blocks[0].src)).toBe('z := 12');
+});
+
+test('“Gear steels” adds the list for the names the sheet uses', async ({ app }) => {
+  const { page } = app;
+  const ids = await loadSheet(page, [...GEAR, find(240, ['z = 20'], ['S >= 1'])]);
+  await block(page, ids[5]).locator('.find-hd').click();
+  await page.locator('.fe-mat').click();
+  await expect(page.locator('.fe-vary')).toHaveValue(/material: σ\.Hlim'MPa; σ\.Flim'MPa; HB\nS275JR: 290; 170; 125\n/);
+  await expect(page.locator('.find-hd')).toContainText('of 23 fit');
+});

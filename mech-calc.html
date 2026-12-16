@@ -191,6 +191,8 @@
   .find th { border-bottom-color: var(--plot-axis); font-weight: 500; vertical-align: bottom; }
   .find th small { display: block; color: var(--muted); font-size: 11px; }
   .find td em { font-style: normal; color: var(--muted); font-size: 11.5px; }
+  .find .find-nm { text-align: left; font-family: var(--font); }
+  .fe-mat { font: 13px var(--font); padding: 4px 10px; border-radius: 5px; border: 1px solid var(--border); background: var(--ctl); color: var(--fg); cursor: pointer; }
   .find tr.no td { color: var(--muted); }
   .find tr td.ok { color: var(--s3); font-weight: 600; }
   .find tr td.bad { color: var(--s2); }
@@ -471,7 +473,7 @@
 <body>
 <header class="bar" id="bar">
   <div class="row">
-    <div class="brand" title="MekCalc v1.3.0"><div><span>∑</span> MekCalc <small class="ver">v1.3</small></div><span id="status" class="status" aria-live="polite"></span></div>
+    <div class="brand" title="MekCalc v1.4.0"><div><span>∑</span> MekCalc <small class="ver">v1.4</small></div><span id="status" class="status" aria-live="polite"></span></div>
     <div class="grp" data-cap="Edit">
       <button id="undo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
     </div>
@@ -590,7 +592,7 @@
     <tr><td>Moving blocks</td><td>Drag snaps to the 10 px grid and to neighbours (edges, centres, rows, stacked above/below); Alt = free. The sheet scrolls when you drag near its edge. Arrow keys move highlighted blocks (Shift ×5, Alt 1 px)</td></tr>
     <tr><td>⊞ Palette</td><td>Click to insert operators, functions, matrices, units and Greek letters at the cursor (selected text is wrapped, e.g. sqrt(…)). Typed symbols like σ × ≤ √ work too</td></tr>
     <tr><td>📈 Plot</td><td>x–y plot block (toolbar insert mode or palette). Curves use variables/functions defined above, may end with “to unit”; the range may carry units (0'm … L). Hover for values</td></tr>
-    <tr><td>🔎 Find</td><td>Place it below a result to look for inputs that bring it into range. <code>Try</code>: <code>z.1 = 20..45</code>, <code>m.n = 2; 2,5; 3'mm</code>. <code>Want</code>: <code>ε.α = 1,3..1,5</code>, <code>S.H &gt;= 1</code>. Everything above is recalculated for each combination; “Use” writes a row into the sheet (Ctrl+Z undoes)</td></tr>
+    <tr><td>🔎 Find</td><td>Place it below a result to look for inputs that bring it into range. <code>Try</code>: <code>z.1 = 20..45</code>, <code>m.n = 2; 2,5; 3'mm</code>. <code>Want</code>: <code>ε.α = 1,3..1,5</code>, <code>S.H &gt;= 1</code>. Values that belong together go in a set: <code>material: σ.Hlim; σ.Flim; HB</code>, then <code>C45: 590; 200; 185</code> per line (“＋ Gear steels” adds a list). The formulas are recalculated for each combination, also results further down the sheet; “Use” writes a row into the sheet (Ctrl+Z undoes)</td></tr>
     <tr><td>Empirical formulas</td><td>If a result comes out with fractional unit powers (e.g. ∛MPa), it is treated as an empirical formula: you get the plain number (like SMath) and a grey note. End any plain-number result with = 'unit (or to unit) to give it a unit, e.g. σ := q*cos(α)/(m/2) = 'MPa. A fitting unit such as = 'MPa*m^0.5 keeps real units</td></tr>
     <tr><td>Import SMath</td><td>Opens an SMath Studio .sm worksheet: equations (with units, subscripts, unit placeholders and “=” results), text and bold headings, function descriptions, paper size and precision. Plots, programs (for/while/line), integrals and solvers are skipped or marked</td></tr>
     <tr><td>a, b := solve(…) =</td><td>Solve equations: <code>R.A, R.B := solve(R.A + R.B = P; R.A*a = R.B*b) =</code>. Units of the unknowns come from the equations</td></tr>
@@ -662,7 +664,7 @@
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 // Clean copy of this page for "Save HTML" (taken before the app renders anything into it).
 const PRISTINE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML
   .replace(/^<html[^>]*>/, '<html lang="en" data-theme="dark">');
@@ -2021,11 +2023,13 @@ const Engine = (() => {
   function run(blocks) {
     const scope = new Map();
     const results = new Map();
-    const order = sheetOrder(blocks.filter(b => b.type === 'math' || b.type === 'plot' || b.type === 'find')), above = [];
+    const order = sheetOrder(blocks.filter(b => b.type === 'math' || b.type === 'plot' || b.type === 'find'));
+    const maths = order.filter(b => b.type === 'math').map(b => b.src);
+    let above = 0;
     for (const b of order) {
-      if (b.type === 'math') above.push(b.src);
+      if (b.type === 'math') above++;
       results.set(b.id, b.type === 'plot' ? Plot.compute(b.src, scope)
-        : b.type === 'find' ? Find.compute(b.id, b.src, above.slice(), job => drawFind(b.id, job)) : evalOne(b.src, scope));
+        : b.type === 'find' ? Find.compute(b.id, b.src, maths, above, job => drawFind(b.id, job)) : evalOne(b.src, scope));
     }
     // Deferred definitions whose missing name never appeared are real errors.
     resolvePending(scope);
@@ -3896,46 +3900,91 @@ const Find = (() => {
     return (typeof v === 'number' && isFinite(v)) || (v && v.isUnit && isFinite(v.value)) ? v : null;
   };
 
-  /** Everything needed to evaluate one combination; `before` = sources of the math blocks above, in order. */
-  function prepare(src, before) {
+  const NAME = /^([A-Za-z\u0370-\u03FF][A-Za-z0-9.\u0370-\u03FF]*)\s*('.+)?$/;
+  const PLAIN_UNIT = /:=\s*-?[\d.,]+\s*('[^\s'\d=]\S*)\s*$/;       // σ.Hlim := 400'MPa → 'MPa
+
+  /**
+   * Everything needed to evaluate one combination. `list` = sources of all math blocks in sheet order, the first `n`
+   * are above the block. Only those are used, unless a wanted result is defined further down.
+   */
+  function prepare(src, list, n) {
     const spec = parseSpec(src);
     const lines = a => a.map(s => s.trim()).filter(Boolean);
+    const compile = s => { try { return Engine.compileStep(s); } catch (e) { return null; } };
     const wants = lines(spec.want).map(condition);
-    const steps = before.map(s => { try { return Engine.compileStep(s); } catch (e) { return null; } });
+    const asked = new Set();
+    for (const w of wants) for (const c of [w.value, w.lo, w.hi]) if (c) for (const u of c.uses) asked.add(u);
+    let steps = list.slice(0, n).map(compile);
+    for (const s of steps) if (s) asked.delete(s.def);
+    let whole = false;
+    if (asked.size && n < list.length) {
+      const below = list.slice(n).map(compile);
+      if (below.some(s => s && asked.has(s.def))) { steps = steps.concat(below); whole = true; }
+    }
     const names = new Map(steps.filter(s => s && s.def).map(s => [s.def, 1]));
-    const vary = lines(spec.vary).map(line => {
+
+    const member = (label, unit) => {
+      const name = Pre.parse(label + ' := 1').name, has = s => s && s.kind === 'assign' && s.name === name;
+      let at = -1;
+      steps.forEach((s, i) => { if (has(s) && (i < n || at < 0 || at >= n)) at = i; });   // the last one above, else below
+      if (at < 0) throw err(`${label} is not defined ${whole ? 'on this sheet' : 'above this block'}`);
+      const own = PLAIN_UNIT.exec(list[at]);
+      return { label, name, at, unit: unit || (own ? own[1] : ''), tex: nameTex(label, names) };
+    };
+    const part = (m, text) => ({ text, step: Engine.compileStep(`${m.label} := ${text}`) });
+    const vary = [];                                          // each entry: values that change together
+    let set = null;
+    for (const line of lines(spec.vary)) {
+      const g = /^([^=:]*):(?!=)\s*(.+)$/.exec(line);
+      if (g) {
+        const cells = g[2].split(';').map(c => c.trim()).filter(Boolean), head = cells.map(c => NAME.exec(c));
+        if (head.every(Boolean)) {                            // material: σ.Hlim; σ.Flim; HB
+          set = { title: g[1].trim() || 'set', members: head.map(h => member(h[1], h[2])), options: [] };
+          vary.push(set);
+          continue;
+        }
+        if (!set) throw err(`“${line}”: first name the values that belong together, e.g. material: σ.Hlim; σ.Flim; HB`);
+        if (cells.length !== set.members.length) throw err(`“${line}”: needs ${set.members.length} values (${set.members.map(m => m.label).join('; ')})`);
+        set.options.push({ title: g[1].trim(),                // E335: 400; 200; 180
+          parts: cells.map((c, k) => part(set.members[k], /^-?[\d.,]+$/.test(c) ? c + set.members[k].unit : c)) });
+        continue;
+      }
       const m = /^([^=:]+?)\s*:?=\s*(.+)$/.exec(line);
       if (!m) throw err(`“${line}”: write name = values, e.g. z.1 = 20..45`);
-      const label = m[1].trim(), name = Pre.parse(label + ' := 1').name;
-      let at = -1;
-      steps.forEach((s, i) => { if (s && s.kind === 'assign' && s.name === name) at = i; });
-      if (at < 0) throw err(`${label} is not defined above this block`);
-      const options = values(m[2], label).map(v => ({ text: v, step: Engine.compileStep(`${label} := ${v}`) }));
-      return { label, name, at, options, tex: nameTex(label, names) };
-    });
+      const one = member(m[1].trim());
+      vary.push({ title: null, members: [one], options: values(m[2], one.label).map(v => ({ title: null, parts: [part(one, v)] })) });
+    }
     if (!vary.length) throw err('Add at least one value to try, e.g. z.1 = 20..45');
     if (!wants.length) throw err('Add a result to look at, e.g. ε.α = 1,3..1,5');
-    if (new Set(vary.map(v => v.name)).size < vary.length) throw err('Each value can be listed only once');
-    const total = vary.reduce((n, v) => n * v.options.length, 1);
+    const empty = vary.find(v => !v.options.length);
+    if (empty) throw err(`${empty.title}: add a line for each choice, e.g. name: ${empty.members.map(() => '1').join('; ')}`);
+    const members = vary.flatMap((v, k) => v.members.map((m, j) => ({ ...m, v: k, m: j })));
+    if (new Set(members.map(m => m.name)).size < members.length) throw err('Each value can be listed only once');
+    const total = vary.reduce((t, v) => t * v.options.length, 1);
     if (total > MAX) throw err(`${total.toLocaleString('en')} combinations is too many (max ${MAX.toLocaleString('en')}). Use fewer values or larger steps`);
     wants.forEach(w => { w.tex = nameTex(w.expr, names); });
 
     // Only the formulas the results depend on are recalculated (solve / table elements: everything is).
     const all = steps.some(s => s && s.opaque), need = new Set(), queue = [], used = new Set();
-    const add = names => { for (const n of names) if (!need.has(n)) { need.add(n); queue.push(n); } };
+    const add = uses => { for (const u of uses) if (!need.has(u)) { need.add(u); queue.push(u); } };
+    const follow = () => {
+      while (queue.length) {
+        const u = queue.pop();
+        steps.forEach((s, i) => {
+          if (!s || s.def !== u) return;
+          used.add(i);
+          add(s.uses);
+          for (const m of members) if (m.at === i) vary[m.v].options.forEach(o => add(o.parts[m.m].step.uses));
+        });
+      }
+    };
     for (const w of wants) for (const c of [w.value, w.lo, w.hi]) if (c) add(c.uses);
-    while (queue.length) {
-      const n = queue.pop();
-      steps.forEach((s, i) => {
-        if (!s || s.def !== n) return;
-        used.add(i);
-        add(s.uses);
-        for (const v of vary) if (v.at === i) v.options.forEach(o => add(o.step.uses));
-      });
-    }
-    const idle = all ? null : vary.find(v => !used.has(v.at));
-    const plan = steps.map((s, i) => ({ s, i, v: vary.findIndex(v => v.at === i) })).filter(p => p.s && (all || used.has(p.i)));
-    const job = { spec, vary, wants, plan, total, slow: all, idle: idle ? idle.label : null };
+    follow();
+    const idle = all ? null : vary.find((v, k) => !members.some(m => m.v === k && used.has(m.at)));
+    add(members.map(m => m.name));                            // shown in the table even when nothing depends on them
+    follow();
+    const plan = steps.map((s, i) => ({ s, i, m: members.find(m => m.at === i) })).filter(q => q.s && (all || used.has(q.i)));
+    const job = { spec, vary, wants, plan, total, whole, slow: all, idle: idle ? idle.title || idle.members[0].label : null };
     job.now = evaluate(job, null);
     if (job.now.undef && !job.slow) { job.slow = true; job.now = evaluate(job, null); }   // definitions that come later on the sheet
     return job;
@@ -3956,15 +4005,15 @@ const Find = (() => {
     return x.value;
   }
 
-  /** pick = option index per varied value, or null for the sheet as it is now. */
+  /** pick = option index per entry of `vary`, or null for the sheet as it is now. */
   function evaluate(job, pick) {
-    const scope = new Map(), tried = [];
+    const scope = new Map(), tried = job.vary.map(() => []);
     let undef = false, fits = true, score = 0, miss = 0, why = null;
-    for (const { s, v } of job.plan) {
-      const step = v >= 0 && pick ? job.vary[v].options[pick[v]].step : s;
+    for (const { s, m } of job.plan) {
+      const step = m && pick ? job.vary[m.v].options[pick[m.v]].parts[m.m].step : s;
       try {
         const val = job.slow ? step.full(scope) : step.run(scope);
-        if (v >= 0) tried[v] = val;
+        if (m) tried[m.v][m.m] = val;
       } catch (e) {
         if (/Undefined symbol/.test(String(e.message))) undef = true;
         if (step.def && !job.slow) scope.delete(step.def);     // never go on with an older value of the same name
@@ -4018,15 +4067,15 @@ const Find = (() => {
   }
 
   /** Starts (or returns the cached) search. A long one continues in the background and calls `update`. */
-  function compute(id, src, before, update) {
-    const key = JSON.stringify([src, before]), old = cache.get(id);
-    if (old && old.key === key) { old.update = update; return old; }
+  function compute(id, src, list, n, update) {
+    const keyOf = whole => JSON.stringify([src, n, whole ? list : list.slice(0, n)]), old = cache.get(id);
+    if (old && old.key === keyOf(old.whole)) { old.update = update; return old; }
     let job;
     try {
-      job = prepare(src, before);
+      job = prepare(src, list, n);
       const all = job.spec.show === 'all' || (job.spec.show === 'auto' && job.vary.length === 1 && job.total <= ALL_MAX);
       if (all && job.total > 2000) throw err('Showing everything works up to 2000 combinations. Choose “Best fits”');
-      Object.assign(job, { key, all, done: 0, rows: [], fitCount: 0, near: null, why: null, error: null, update });
+      Object.assign(job, { key: keyOf(job.whole), all, done: 0, rows: [], fitCount: 0, near: null, why: null, error: null, update });
       if (!advance(job, FIRST_MS)) {
         let drawn = performance.now();
         const more = () => {
@@ -4038,18 +4087,19 @@ const Find = (() => {
         setTimeout(more, 0);
       }
     } catch (e) {
-      job = { key, spec: parseSpec(src), error: clean(e) };
+      job = { key: keyOf(true), whole: true, spec: parseSpec(src), error: clean(e) };
     }
     cache.set(id, job);
     return job;
   }
 
-  function cell(v) {
-    const x = real(v);
+  /** `first` = the same column in the first row: a column keeps one unit (not 770 MPa, then 1.1 GPa). */
+  function cell(v, first) {
+    const x = real(v), f = real(first);
     if (x === null) return '–';
     const fmt = n => { const t = fmtNum(n); return t.includes('\\') ? n.toExponential(3).replace(/\.?0+e/, 'e') : t; };
     if (!x.isUnit) return fmt(x);
-    const u = Plot.unitOf(x);
+    const u = Plot.unitOf(f && f.isUnit && f.equalBase(x) ? f : x);
     return `${fmt(x.toNumber(u))} <em>${escHtml(Plot.unitPlain(u))}</em>`;
   }
   const same = (a, b) => {
@@ -4058,6 +4108,7 @@ const Find = (() => {
     const x = a.isUnit ? a.value : a, y = b.isUnit ? b.value : b;
     return Math.abs(x - y) <= 1e-9 * Math.max(Math.abs(x), Math.abs(y));
   };
+  const isNow = (job, tried, k) => job.vary[k].members.every((m, j) => same(tried[k][j], job.now.tried[k][j]));
   function limits(w) {
     const t = c => c.st.src.replace(/'/g, ' ').trim();
     if (w.lo && w.hi) return `${t(w.lo)} … ${t(w.hi)}`;
@@ -4079,15 +4130,16 @@ const Find = (() => {
     job.shown = rows;
     const th = (tex, text, lim) => `<th><span data-tex="${escHtml(tex)}">${escHtml(text)}</span>${lim ? `<small>${escHtml(lim)}</small>` : ''}</th>`;
     const line = (r, i) => {
-      const cur = job.vary.every((v, k) => same(r.tried[k], job.now.tried[k]));
+      const cur = job.vary.every((v, k) => isNow(job, r.tried, k));
       return `<tr class="${checks ? (r.fits ? 'fit' : 'no') : ''}${cur ? ' now' : ''}">` +
-        job.vary.map((v, k) => `<td>${cell(r.tried[k])}</td>`).join('') +
-        r.out.map(o => `<td class="${o.ok === null ? '' : o.ok ? 'ok' : 'bad'}">${cell(o.v)}</td>`).join('') +
+        job.vary.map((v, k) => (v.title ? `<td class="find-nm">${escHtml(v.options[r.pick[k]].title)}</td>` : '') +
+          v.members.map((m, j) => `<td>${cell(r.tried[k][j], rows[0].tried[k][j])}</td>`).join('')).join('') +
+        r.out.map((o, k) => `<td class="${o.ok === null ? '' : o.ok ? 'ok' : 'bad'}">${cell(o.v, rows[0].out[k].v)}</td>`).join('') +
         `<td class="find-act">${cur ? '<span>in use</span>'
           : `<button type="button" class="find-use" data-i="${i}" title="Write these values into the sheet">Use</button>`}</td></tr>`;
     };
     view.innerHTML = `<div class="find"><div class="find-hd">🔎 ${head}</div>` +
-      (rows.length ? '<table><thead><tr>' + job.vary.map(v => th(v.tex, v.label)).join('') +
+      (rows.length ? '<table><thead><tr>' + job.vary.map(v => (v.title ? `<th class="find-nm">${escHtml(v.title)}</th>` : '') + v.members.map(m => th(m.tex, m.label)).join('')).join('') +
         job.wants.map(w => th(w.tex, w.expr, limits(w))).join('') + '<th class="find-act"></th></tr></thead><tbody>' +
         rows.map(line).join('') + '</tbody></table>' : '') +
       (more > 0 ? `<div class="find-ft">+ ${n(more)} more</div>` : '') +
@@ -4097,14 +4149,23 @@ const Find = (() => {
     });
   }
 
-  /** New sources for the definitions behind row i: [[index of the math block above, source], …]. */
-  function changes(id, i) {
+  /** What “Use” on row i writes: changes = [[index of the math block, source], …]; was = names of the sets now in use. */
+  function choice(id, i) {
     const job = cache.get(id), r = job && job.shown && job.shown[i];
     if (!r) return null;
-    return job.vary.map((v, k) => {
-      const text = v.options[r.pick[k]].text, plain = /^-?[\d.,]+\s*('.*)?$/.test(text);
-      return [v.at, `${v.label} := ${text}${plain ? '' : ' ='}`];
+    const changes = [], was = [], now = [];
+    job.vary.forEach((v, k) => {
+      const o = v.options[r.pick[k]];
+      v.members.forEach((m, j) => {
+        const plain = /^-?[\d.,]+\s*('.*)?$/.test(o.parts[j].text);
+        changes.push([m.at, `${m.label} := ${o.parts[j].text}${plain ? '' : ' ='}`]);
+      });
+      if (!v.title) return;
+      now.push(o.title);
+      const cur = v.options.find((c, q) => c !== o && isNow(job, evaluate(job, r.pick.map((x, z) => (z === k ? q : x))).tried, k));
+      if (cur) was.push(cur.title);
     });
+    return { changes, was, now };
   }
   /** Completes a search still running in the background (before printing). */
   function finish(id) {
@@ -4113,23 +4174,40 @@ const Find = (() => {
     advance(job, Infinity);
     job.update(job);
   }
-  return { parseSpec, compute, render, changes, finish };
+  return { parseSpec, compute, render, choice, finish };
 })();
 
-/** Math blocks evaluated before block `id`, in sheet order. */
-const mathBefore = id => {
-  const list = ordered();
-  return list.slice(0, Math.max(0, list.findIndex(b => b.id === id))).filter(b => b.type === 'math');
+/** All math blocks in sheet order; the first `n` are evaluated before block `id`. */
+const mathAround = id => {
+  const list = ordered(), at = list.findIndex(b => b.id === id), isMath = b => b.type === 'math';
+  return { list: list.filter(isMath), n: list.slice(0, Math.max(0, at)).filter(isMath).length };
 };
 
 function useFound(id, i) {
   if (editing) commitEdit();
-  const ch = Find.changes(id, i), blocks = mathBefore(id);
-  if (!ch || ch.some(([k]) => !blocks[k])) return;
+  const ch = Find.choice(id, i), blocks = mathAround(id).list;
+  if (!ch || ch.changes.some(([k]) => !blocks[k])) return;
   pushUndo();
-  for (const [k, src] of ch) blocks[k].src = src;
+  for (const [k, src] of ch.changes) blocks[k].src = src;
   refresh();
-  setStatus(`Set ${ch.map(c => c[1].replace(/ =$/, '')).join(', ')} · Ctrl+Z to undo`);
+  // A caption such as “Steel E335, 180 HB” is plain text: point it out rather than guess how to rewrite it.
+  const old = ch.was.map(t => t.split(/\s/)[0]).find(t => !ch.now.some(q => q.split(/\s/)[0] === t) &&
+    sheet.blocks.some(b => (b.type === 'text' || b.type === 'heading') && b.src.includes(t)));
+  setStatus(`Set ${[...ch.now, ...ch.changes.map(c => c[1].replace(/ =$/, ''))].join(', ')} · Ctrl+Z to undo` + (old ? ` · a text on the sheet still says ${old}` : ''));
+}
+
+/** Gear steels (σ.Hlim, σ.Flim in MPa, hardness HB / HV), PN-EN designations; steel only, so Z.E stays the same. */
+const GEAR_STEELS = `S275JR 290 170 125|E295 340 190 150|E335 400 200 180|E360 460 220 208|C22 440 170 140|C45 590 200 185|C55 620 220 210|
+34Cr2 650 270 260|41Cr4 650 270 260|42CrMo4 670 290 280|34CrNiMo6 770 320 310|C45_hardened 1100 270 560|41Cr4_hardened 1280 310 610|
+42CrMo4_hardened 1360 350 650|C45_nitrided 1100 350 400|42CrMo4_nitrided 1220 430 500|42CrMo4_gas-nitrided 1220 430 550|C15_carburised 1600 230 720|
+16MnCr5_carburised 1630 460 720|20MnCr5_carburised 1630 480 720|15CrNi6_carburised 1630 500 720|18CrNi8_carburised 1630 500 740|18CrNiMo7_carburised 1630 500 740`
+  .split('|').map(t => t.trim().split(' ')).map(([name, ...v]) => [name.replace('_', ' '), ...v]);
+/** The steels as lines for “Try”, for those of σ.Hlim, σ.Flim, HB that the sheet defines; '' if it has none. */
+function gearSteelLines(list) {
+  const find1 = re => { for (const b of list) { const m = /^\s*([^:=()\s]+)\s*:=/.exec(b.src); if (m && re.test(m[1])) return m[1]; } return null; };
+  const cols = [[/^(σ|sigma)\.?H\.?lim$/i, "'MPa"], [/^(σ|sigma)\.?F\.?lim$/i, "'MPa"], [/^H[BV]$/, '']].map(([re, u], k) => [find1(re), u, k + 1]).filter(c => c[0]);
+  if (!cols.length) return '';
+  return [`material: ${cols.map(c => c[0] + c[1]).join('; ')}`, ...GEAR_STEELS.map(t => `${t[0]}: ${cols.map(c => t[c[2]]).join('; ')}`)].join('\n');
 }
 
 function startFindEdit(b, el, snap0) {
@@ -4149,18 +4227,29 @@ function startFindEdit(b, el, snap0) {
     <div class="pe-row">
       <label>Show <select class="fe-show"><option value="auto">Automatic</option><option value="fit">Best fits</option><option value="all">Everything tried</option></select></label>
       <label class="pe-narrow">Rows <input class="fe-rows" value="${spec.rows}" inputmode="numeric"></label>
+      <button type="button" class="fe-mat" title="Add the common gear steels: σ.Hlim, σ.Flim and hardness change together">＋ Gear steels</button>
       <button type="button" class="pe-ok">Done</button>
     </div>
     <p class="pe-err" hidden></p>
     <p class="pe-hint">Values: <code>20..45</code>, <code>0,2..0,6 step 0,1</code>, <code>160; 180; 200'mm</code> or a formula such as
-      <code>round(z.1*u)</code>. Limits: <code>x = 1..2</code>, <code>x >= 1</code>. Ctrl+Enter = Done · Esc = cancel.</p>`;
+      <code>round(z.1*u)</code>. Limits: <code>x = 1..2</code>, <code>x >= 1</code>.
+      Values that belong together: <code>material: σ.Hlim; HB</code>, then one line each, <code>C45: 590; 185</code>. Ctrl+Enter = Done · Esc = cancel.</p>`;
   f.querySelector('.fe-show').value = spec.show;
   const q = s => f.querySelector(s), list = s => q(s).value.split('\n').map(t => t.trim()).filter(Boolean);
-  const before = mathBefore(b.id).map(m => m.src);
+  const around = mathAround(b.id), srcs = around.list.map(m => m.src), steels = gearSteelLines(around.list);
+  const ta = q('.fe-vary'), fit = () => { ta.rows = Math.min(12, Math.max(3, ta.value.split('\n').length)); };
+  fit();
+  ta.addEventListener('input', fit);
+  q('.fe-mat').hidden = !steels;
+  q('.fe-mat').addEventListener('click', () => {
+    if (!ta.value.includes(steels.split('\n')[0])) ta.value = (ta.value.trim() + '\n' + steels).trim();
+    ta.focus();
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   startFormEdit(b, el, snap0, f, q('.fe-vary'), () => {
     const vary = list('.fe-vary'), want = list('.fe-want');
     return vary.length || (b.src && want.length) ? JSON.stringify({ vary, want, show: q('.fe-show').value, rows: +q('.fe-rows').value || 12 }) : '';
-  }, (v, show) => show(v ? Find.compute('editing', v, before, show) : null), Find.render);
+  }, (v, show) => show(v ? Find.compute('editing', v, srcs, around.n, show) : null), Find.render);
 }
 
 /* =====================================================================
