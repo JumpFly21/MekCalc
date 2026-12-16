@@ -56,7 +56,6 @@ test.describe('Operator = (evaluation)', () => {
     expectQuantity(res[3], 2, 'kN');
   });
   test("\"F = 'N\" shows F in newtons and does not redefine F", async ({ calc }) => {
-    test.fail(true, "Bug: a bare name before = 'unit is taken as the SMath-style definition F = 1 N, silently overwriting F");
     const res = await calc.lines(["F := 2'kN", "F = 'N", 'F =']);
     expectQuantity(res[1], 2000, 'N');
     expectQuantity(res[2], 2, 'kN');

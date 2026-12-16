@@ -1,0 +1,154 @@
+{
+ "app": "EngCalc",
+ "version": 1,
+ "settings": {
+  "decimals": 4,
+  "sci": 10000000000,
+  "trim": true,
+  "paper": "A4",
+  "orient": "portrait",
+  "pageOrder": "across",
+  "customOrder": [],
+  "showPages": true
+ },
+ "blocks": [
+  {
+   "type": "heading",
+   "x": 20,
+   "y": 20,
+   "src": "Przykład: wałek obciążony siłą"
+  },
+  {
+   "type": "text",
+   "x": 20,
+   "y": 80,
+   "src": "Dane: siła, odległości od podpór, naprężenie dopuszczalne na zginanie"
+  },
+  {
+   "type": "math",
+   "x": 20,
+   "y": 120,
+   "src": "F := 6'kN"
+  },
+  {
+   "type": "math",
+   "x": 130,
+   "y": 120,
+   "src": "a := 200'mm"
+  },
+  {
+   "type": "math",
+   "x": 260,
+   "y": 120,
+   "src": "b := 300'mm"
+  },
+  {
+   "type": "math",
+   "x": 390,
+   "y": 120,
+   "src": "k.g := 90'MPa"
+  },
+  {
+   "type": "heading",
+   "x": 20,
+   "y": 160,
+   "src": "Reakcje podpór"
+  },
+  {
+   "type": "math",
+   "x": 20,
+   "y": 220,
+   "src": "R.A, R.B := solve(R.A + R.B = F; R.A*a = R.B*b) ="
+  },
+  {
+   "type": "heading",
+   "x": 20,
+   "y": 300,
+   "src": "Moment gnący"
+  },
+  {
+   "type": "math",
+   "x": 20,
+   "y": 360,
+   "src": "M.g(x) := (x <= a ? R.A*x : R.A*x - F*(x - a))"
+  },
+  {
+   "type": "plot",
+   "x": 20,
+   "y": 440,
+   "src": "{\"y\": [\"M.g(x) to N*m\"], \"x\": \"x\", \"from\": \"0'mm\", \"to\": \"a + b\", \"auto\": false, \"xunit\": \"mm\", \"size\": \"M\", \"n\": 200}"
+  },
+  {
+   "type": "math",
+   "x": 20,
+   "y": 750,
+   "src": "M.max := M.g(a) to N*m ="
+  },
+  {
+   "type": "heading",
+   "x": 20,
+   "y": 790,
+   "src": "Średnica wałka"
+  },
+  {
+   "type": "math",
+   "x": 20,
+   "y": 850,
+   "src": "d.min := nthRoot(32*M.max/(π*k.g); 3) to mm ="
+  },
+  {
+   "type": "text",
+   "x": 20,
+   "y": 1020,
+   "src": "Przyjęta średnica i naprężenie"
+  },
+  {
+   "type": "math",
+   "x": 20,
+   "y": 1060,
+   "src": "d := 45'mm"
+  },
+  {
+   "type": "math",
+   "x": 140,
+   "y": 1060,
+   "src": "σ.g := 32*M.max/(π*d^3) to MPa ="
+  },
+  {
+   "type": "text",
+   "x": 20,
+   "y": 1110,
+   "src": "Zapas względem naprężenia dopuszczalnego (powinien być co najmniej 1)"
+  },
+  {
+   "type": "math",
+   "x": 20,
+   "y": 1150,
+   "src": "X := k.g/σ.g ="
+  },
+  {
+   "type": "text",
+   "x": 20,
+   "y": 1200,
+   "src": "Dobór średnicy: które wymiary spełniają warunek"
+  },
+  {
+   "type": "find",
+   "x": 20,
+   "y": 1240,
+   "src": "{\"vary\": [\"d = 35..60 step 5'mm\"], \"want\": [\"σ.g <= 90'MPa\"], \"show\": \"all\", \"rows\": 12}"
+  },
+  {
+   "type": "heading",
+   "x": 20,
+   "y": 1490,
+   "src": "Pasowanie koła na wałku"
+  },
+  {
+   "type": "math",
+   "x": 20,
+   "y": 1550,
+   "src": "fit(45'mm; \"H7/k6\") ="
+  }
+ ]
+}

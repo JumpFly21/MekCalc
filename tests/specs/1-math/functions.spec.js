@@ -59,7 +59,6 @@ test.describe('Functions: logarithms, exponentials, roots, factorials', () => {
     });
   }
   test('ln(x) is the natural logarithm (SMath / Mathcad name)', async ({ calc }) => {
-    test.fail(true, 'Gap: "ln" is not defined (mathjs uses log); SMath users type ln(x)');
     expectNumber(await calc.one('ln(e^2) ='), 2);
   });
   test('log(0) is −∞, log of a negative number is complex', async ({ calc }) => {
@@ -82,8 +81,17 @@ test.describe('Functions: piecewise', () => {
     ]);
     expectNumber(res[1], 1); expectNumber(res[2], 1.5); expectNumber(res[3], 2);
   });
+  test('ln / tg / arctg / if with decimal commas, units and nesting', async ({ calc }) => {
+    expectNumber(await calc.one('ln(1,5) ='), Math.log(1.5));
+    expectNumber(await calc.one("tg(45'deg) ="), 1);
+    expectNumber(await calc.one('arctg(1)*4 ='), Math.PI);
+    const r = await calc.lines(["F := 2'kN", "x := if(F > 1'kN; 2,5'mm; 4'mm) =", 'y := if(F < 1\'kN; 1; if(F < 3\'kN; 2; 3)) =', 'sig.ln := 3', 'sig.ln =']);
+    expect(r[1].value.value).toBeCloseTo(2.5, 9);
+    expectNumber(r[2], 2);
+    expectNumber(r[4], 3);
+    expectEngineError(await calc.one('if(1 > 2; 3) ='), /three parts/);
+  });
   test('if(cond, a, b) as in SMath', async ({ calc }) => {
-    test.fail(true, 'Gap: SMath\'s if(condition, then, else) is not defined');
     expectNumber(await calc.one('if(2 > 1, 10, 20) ='), 10);
   });
 });

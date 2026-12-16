@@ -6,6 +6,8 @@ heading and plot blocks anywhere on a grid sheet, and they evaluate top-to-botto
 - **Single file:** `mech-calc.html` runs in any modern browser (mathjs 13.2 + KaTeX 0.16 from a CDN).
 - **Desktop app:** a small Tauri 2 shell for Windows (`desktop/`). Libraries and fonts are inlined, so it works offline. It is portable: the sheet and settings live in a folder next to the `.exe`.
 
+**Online:** [calculator](https://jumpfly21.github.io/MekCalc/kalkulator.html) · [instrukcja po polsku](https://jumpfly21.github.io/MekCalc/) · [example](https://jumpfly21.github.io/MekCalc/przyklad.html)
+
 ## Features
 
 - **Assignment and display:** `:=` assigns and `=` shows a result. Dot subscripts work (`sigma.max` → σ<sub>max</sub>), and so does SMath-style chaining (`M.0 = K*N/n = 'N*m`).
@@ -21,7 +23,9 @@ heading and plot blocks anywhere on a grid sheet, and they evaluate top-to-botto
 
 ## Run
 
-Open `mech-calc.html` in a browser.
+Open `mech-calc.html` in a browser, or use the online version.
+
+The online version is the `docs/` folder (GitHub Pages). To update it: `node desktop/build-frontend.mjs && node docs/build.mjs`.
 
 ## Build the desktop app (Windows)
 
@@ -51,7 +55,7 @@ See [tests/README.md](tests/README.md) for what is covered.
 
 - The JavaScript API (`window.EngCalc`) and the sheet file format id (`"app": "EngCalc"`) keep their original names, so existing sheets still open.
 - Versions follow [Semantic Versioning](https://semver.org).
-- Sheets with a Find block need version 1.3.0 or newer; older versions leave that block out. Sets of linked values (materials) need 1.4.0.
+- Sheets with a Find block need version 1.3.0 or newer; older versions leave that block out. Sets of linked values (materials) need 1.4.0. `ln`, `tg`, `arctg` and `if(condition; a; b)` need 1.5.0.
 - Version 1.0.0 is the first release under the MekCalc name.
 
 ## License

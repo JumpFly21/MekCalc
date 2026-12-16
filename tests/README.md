@@ -26,11 +26,8 @@ A test marked `test.fail` shows as passed while the bug is still there. Once the
 
 1. `max(1,5,-2)` gives 1.5: the decimal-comma heuristic misreads `1,5` when another argument starts with `-`.
 2. The same bug breaks `polynomialRoot(-6,11,-6,1)`.
-3. `ln(x)` is not defined.
-4. SMath's `if(cond, a, b)` is not defined.
-5. An undefined variable whose name is a unit (e.g. `b` = bit) is silently read as that unit.
-6. A circular definition is reported as "not defined anywhere" instead of as a cycle.
-7. `F = 'N` overwrites F with 1 N instead of showing F in newtons.
+3. An undefined variable whose name is a unit (e.g. `b` = bit) is silently read as that unit.
+4. A circular definition is reported as "not defined anywhere" instead of as a cycle.
 
 ## Fixed after the unit/conversion tests (v2.2 → next)
 

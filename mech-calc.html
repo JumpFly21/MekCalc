@@ -473,7 +473,7 @@
 <body>
 <header class="bar" id="bar">
   <div class="row">
-    <div class="brand" title="MekCalc v1.4.0"><div><span>∑</span> MekCalc <small class="ver">v1.4</small></div><span id="status" class="status" aria-live="polite"></span></div>
+    <div class="brand" title="MekCalc v1.5.0"><div><span>∑</span> MekCalc <small class="ver">v1.5</small></div><span id="status" class="status" aria-live="polite"></span></div>
     <div class="grp" data-cap="Edit">
       <button id="undo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
     </div>
@@ -664,7 +664,7 @@
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 // Clean copy of this page for "Save HTML" (taken before the app renders anything into it).
 const PRISTINE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML
   .replace(/^<html[^>]*>/, '<html lang="en" data-theme="dark">');
@@ -964,7 +964,7 @@ const Pre = (() => {
     const resolve = fr => {
       let decimal;
       if (fr.kind === 'top' || fr.kind === 'group') decimal = true;
-      else if (fr.kind === 'call') decimal = fr.semi || fr.spaced || isUnaryFn(fr.name);
+      else if (fr.kind === 'call') decimal = fr.semi || fr.spaced || ALIAS[fr.name] || isUnaryFn(fr.name);
       else decimal = fr.spaced; // matrix
       if (decimal) for (const i of fr.cands) out[i] = '.';
     };
@@ -1022,6 +1022,8 @@ const Pre = (() => {
     if (idx >= 0) { lhs = s.slice(0, idx).trim(); rhs = s.slice(idx + 2).trim(); }
     else {
       const m = /^([A-Za-z\u0370-\u03FF][A-Za-z0-9\u0370-\u03FF]*(?:\.[A-Za-z0-9\u0370-\u03FF]+)*(?:\s*\([^()]*\))?)\s*=(?!=)\s*(\S.*)$/.exec(s);
+      // F = 'N shows F in newtons (it doesn't define F as 1 N).
+      if (m && /^'/.test(m[2]) && isUnitSpec(m[2])) return { lhs: null, rhs: m[1], target: cleanTarget(m[2]), show: true, formula: [] };
       if (m) { lhs = m[1]; rhs = m[2]; }
     }
     let target = null, formula = [];
@@ -1271,6 +1273,27 @@ const Pre = (() => {
   const fnNames = s => s.replace(/(?<![A-Za-z0-9_.\u0370-\u03FF])([A-Za-z_\u0370-\u03FF][A-Za-z0-9_\u0370-\u03FF]*)(?=\s*\()/g,
     id => (isBuiltin(id) || id.endsWith('__fn') ? id : id + '__fn'));
 
+  // Function names from SMath, Mathcad and Polish textbooks. All take one argument, so ln(1,5) is ln 1.5.
+  const ALIAS = { ln: 'log', tg: 'tan', ctg: 'cot', arctg: 'atan', arcctg: 'acot', arcsin: 'asin', arccos: 'acos' };
+  const aliases = s => s.replace(/(?<![A-Za-z0-9_.'Ͱ-Ͽ])(ln|tg|ctg|arctg|arcctg|arcsin|arccos)(?=\s*\()/g, id => ALIAS[id]);
+
+  /** if(condition, a, b) as in SMath → (condition ? a : b). */
+  function ifs(s) {
+    const m = /(?<![A-Za-z0-9_.'Ͱ-Ͽ])if\s*\(/.exec(s);
+    if (!m) return s;
+    const from = m.index + m[0].length;
+    let i = from, depth = 1, inStr = false;
+    for (; i < s.length; i++) {
+      if (s[i] === '"') inStr = !inStr;
+      else if (inStr) continue;
+      else if (s[i] === '(' || s[i] === '[') depth++;
+      else if ((s[i] === ')' || s[i] === ']') && --depth === 0) break;
+    }
+    const args = splitArgs(s.slice(from, i));
+    if (depth || args.length !== 3) throw friendly('if needs three parts: if(condition; value if true; value if false)');
+    return `${s.slice(0, m.index)}((${ifs(args[0])}) ? (${ifs(args[1])}) : (${ifs(args[2])}))${ifs(s.slice(i + 1))}`;
+  }
+
   /** ISO 286 shorthand after a size: "50'mm H7", "Ø50 g6" → fit(50'mm, "H7"). */
   const isoShort = s => s.replace(
     /(?<![A-Za-z0-9_.Ͱ-Ͽ'])(\d+(?:\.\d+)?)(\s*'?\s*(?:mm|cm|dm|um|m|in))?\s+(JS|js|[DEFGHKMNP]|[defghkmnp])(\d{1,2})(?![A-Za-z0-9_.(])/g,
@@ -1335,12 +1358,12 @@ const Pre = (() => {
   }
 
   function parse(src) {
-    const s = normalizeCommas(normalizeUnicode(String(src).replace(/\u00a0/g, ' '))).trim();
+    const s = aliases(normalizeCommas(normalizeUnicode(String(src).replace(/\u00a0/g, ' ')))).trim();
     if (!s) throw new Error('Empty expression');
     const st = splitStatement(s);
     const phs = [];
     const ph = t => { phs.push(t); return `\u0001${phs.length - 1}\u0001`; };
-    const conv = x => fnNames(rangeSums(fixMinFree(subscripts(convertQuantities(x, ph))))).replace(/\u0001(\d+)\u0001/g, (_, k) => phs[+k]);
+    const conv = x => fnNames(rangeSums(fixMinFree(subscripts(convertQuantities(ifs(x), ph))))).replace(/\u0001(\d+)\u0001/g, (_, k) => phs[+k]);
     const e = tolExpr(st.rhs, conv);
     const formula = st.formula.map(conv);
 
@@ -3369,7 +3392,7 @@ const Palette = (() => {
     { id: 'define', title: 'Define & show', cols: 3, items: [
       [':=', ' := ', 'Assign: name := value'], ['=', ' =', 'Show result'], ['f(x)', '(x) := |', 'Define a function: name(x) := …', 'fn'],
       ["'u", "'", "Unit: 15'kN"], ['→ unit', ' to ', 'Convert result to a unit: … to kN*m', 'fn'], ["= 'u", " = '", "Show result in a unit (= 'N*m)", 'fn'],
-      ['x.□', '.', 'Subscript: t.1 → t₁'], ['if', '(| ? a : b)', 'Condition: (test ? value_if_true : value_if_false)', 'fn'],
+      ['x.□', '.', 'Subscript: t.1 → t₁'], ['if', 'if(|; a; b)', 'Condition: if(test; value if true; value if false)', 'fn'],
       ['solve', ' := solve(| = 0) =', 'Solve: a, b := solve(eq1; eq2) = (put the unknowns before :=)', 'fn'],
     ] },
     { id: 'greek', title: 'Greek letters', cols: 6, items: [
@@ -3399,7 +3422,7 @@ const Palette = (() => {
       ['asin', 'asin(|)', 'Arc sine', 'fn'], ['acos', 'acos(|)', 'Arc cosine', 'fn'],
       ['atan', 'atan(|)', 'Arc tangent', 'fn'], ['atan2', 'atan2(|, )', 'atan2(y, x)', 'fn'],
       ['§Exponent · log'],
-      ['ln', 'log(|)', 'Natural logarithm', 'fn'], ['log', 'log10(|)', 'Base-10 logarithm', 'fn'],
+      ['ln', 'ln(|)', 'Natural logarithm', 'fn'], ['log', 'log10(|)', 'Base-10 logarithm', 'fn'],
       ['exp', 'exp(|)', 'e to the power', 'fn'], ['sign', 'sign(|)', 'Sign', 'fn'],
       ['§Rounding'],
       ['abs', 'abs(|)', 'Absolute value', 'fn'], ['round', 'round(|, 2)', 'Round to n decimals', 'fn'],

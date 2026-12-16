@@ -1,0 +1,19 @@
+H Przykład: wałek obciążony siłą
+T Dane: siła, odległości od podpór, naprężenie dopuszczalne na zginanie
+M F := 6'kN ;; a := 200'mm ;; b := 300'mm ;; k.g := 90'MPa
+H Reakcje podpór
+M R.A, R.B := solve(R.A + R.B = F; R.A*a = R.B*b) =
+H Moment gnący
+M M.g(x) := (x <= a ? R.A*x : R.A*x - F*(x - a))
+P {"y": ["M.g(x) to N*m"], "x": "x", "from": "0'mm", "to": "a + b", "auto": false, "xunit": "mm", "size": "M", "n": 200}
+M M.max := M.g(a) to N*m = ## 720
+H Średnica wałka
+M d.min := nthRoot(32*M.max/(π*k.g); 3) to mm = ## 43.3541
+T Przyjęta średnica i naprężenie
+M d := 45'mm ;; σ.g := 32*M.max/(π*d^3) to MPa = ## 80.4813
+T Zapas względem naprężenia dopuszczalnego (powinien być co najmniej 1)
+M X := k.g/σ.g = ## 1.1183
+T Dobór średnicy: które wymiary spełniają warunek
+F {"vary": ["d = 35..60 step 5'mm"], "want": ["σ.g <= 90'MPa"], "show": "all", "rows": 12}
+H Pasowanie koła na wałku
+M fit(45'mm; "H7/k6") =
