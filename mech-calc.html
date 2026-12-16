@@ -89,7 +89,11 @@
     align-self: center; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--border);
   }
   .brand > div > span { color: var(--accent); font-size: 17px; }
-  .brand .status { display: block; margin: 0; font-weight: 400; font-size: 10.5px; letter-spacing: 0; line-height: 1.1; }
+  .brand .status { display: block; margin: 0; font-weight: 400; font-size: 10.5px; letter-spacing: 0; line-height: 1.1;
+    width: 0; min-width: 100%; overflow: hidden; text-overflow: ellipsis; }   /* its text never changes the toolbar's layout */
+  .toast { position: fixed; left: 12px; bottom: 12px; z-index: 40; max-width: 70vw; padding: 7px 12px; border-radius: 7px; pointer-events: none;
+    font: 13px var(--font); color: var(--bar-fg); background: var(--bar); border: 1px solid var(--accent); box-shadow: 0 3px 14px rgba(0,0,0,.3); }
+  @media print { .toast { display: none !important; } }
   .brand .ver { font-weight: 500; font-size: 10.5px; color: var(--muted); margin-left: 2px; }
   .grp { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; position: relative; }
   /* group caption above the buttons ("Insert", "Sheet" …) */
@@ -135,8 +139,8 @@
   #wrap { flex: 1; min-width: 0; overflow: auto; position: relative; }
 
   /* ================= Plot blocks ================= */
-  .blk.plot { white-space: normal; cursor: pointer; }
-  .blk.plot.editing .view { display: block; }
+  .blk.plot, .blk.find { white-space: normal; cursor: pointer; }
+  .blk.plot.editing .view, .blk.find.editing .view { display: block; }
   .plot { position: relative; font: 12px var(--font); color: var(--fg); }
   .plot svg { display: block; overflow: visible; }
   .plot-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 2px 58px; font-size: 13px; }
@@ -179,6 +183,24 @@
   .pe-hint code { font-family: var(--mono); color: var(--fg); }
   @media print { .plot-tip, .plot .guide, .plot .dot { display: none !important; } }
 
+  .blk > .view > .find { font: 13px var(--font); color: var(--fg); }
+  .find-hd { font-weight: 600; margin-bottom: 4px; }
+  .find.find-empty { border: 1px dashed var(--border); border-radius: 6px; color: var(--muted); padding: 14px 40px; }
+  .find table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .find th, .find td { padding: 3px 10px; border-bottom: 1px solid var(--plot-grid); text-align: right; white-space: nowrap; }
+  .find th { border-bottom-color: var(--plot-axis); font-weight: 500; vertical-align: bottom; }
+  .find th small { display: block; color: var(--muted); font-size: 11px; }
+  .find td em { font-style: normal; color: var(--muted); font-size: 11.5px; }
+  .find tr.no td { color: var(--muted); }
+  .find tr td.ok { color: var(--s3); font-weight: 600; }
+  .find tr td.bad { color: var(--s2); }
+  .find tr.now td { background: var(--plot-grid); }
+  .find-act span { color: var(--muted); font-size: 11.5px; }
+  .find-use { font: 12px var(--font); padding: 1px 9px; border-radius: 4px; border: 1px solid var(--border); background: var(--ctl); color: var(--fg); cursor: pointer; }
+  .find-use:hover, .find-use:focus-visible { border-color: var(--accent); color: var(--accent); }
+  .find-ft { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+  @media print { .find-act { display: none; } }
+
   /* ================= Insert palette ================= */
   #palette {
     width: 212px; flex: none; overflow-y: auto; background: var(--bar);
@@ -215,6 +237,7 @@
   .pal-grid button.unit { color: var(--unit); font-size: 12.5px; }
   .pal-grid button.wide { grid-column: span 2; }
   #palBtn.on { background: var(--ctl-on); border-color: var(--accent); }
+  @media (min-width: 1340px) and (max-width: 1470px) { .bar .row:not(.sub) button:not(.ico) { padding-left: 6px; padding-right: 6px; } }   /* one row */
   @media (max-width: 760px) {
     #palette {
       position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 42vh;
@@ -448,7 +471,7 @@
 <body>
 <header class="bar" id="bar">
   <div class="row">
-    <div class="brand" title="MekCalc v1.2.0"><div><span>∑</span> MekCalc <small class="ver">v1.2</small></div><span id="status" class="status" aria-live="polite"></span></div>
+    <div class="brand" title="MekCalc v1.3.0"><div><span>∑</span> MekCalc <small class="ver">v1.3</small></div><span id="status" class="status" aria-live="polite"></span></div>
     <div class="grp" data-cap="Edit">
       <button id="undo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
     </div>
@@ -457,6 +480,7 @@
       <button data-mode="text" title="Text / comment block (or type &quot; first in a new block)">¶ Text</button>
       <button data-mode="heading" title="Section heading (or type # first in a new block)">H Heading</button>
       <button data-mode="plot" title="x–y plot block: click on the grid to place it">📈 Plot</button>
+      <button data-mode="find" title="Find values: try ranges of inputs and list those whose results fit. Place it below the result">🔎 Find</button>
     </div>
     <div class="grp" data-cap="Arrange">
       <button id="selBtn" aria-pressed="false"
@@ -551,7 +575,7 @@
     <tr><td>7,5 · min(a; b)</td><td>Decimal comma becomes a point; separate arguments with <code>, </code> (comma + space) or <code>;</code></td></tr>
     <tr><td>" / #</td><td>Typed first in a new block → Text / Heading block</td></tr>
     <tr><td>Enter</td><td>Commit and open a new block below (Shift+Enter = newline in text)</td></tr>
-    <tr><td>Tab · Shift+Tab</td><td>Next / previous block on the same row; at the end of a row, Tab opens a new block to the right (or starts the next line when the page is full)</td></tr>
+    <tr><td>Tab · Shift+Tab</td><td>Next / previous block on the same row; at the end of a row, Tab opens a new block to the right, or goes down to the next line when the row is full. It stays on the current page</td></tr>
     <tr><td>Snap · ⇅ Tidy</td><td>Dragged blocks snap to neighbours' columns and rows (Alt = free) and push covered blocks down. Tidy arranges rows and columns evenly, keeping the order</td></tr>
     <tr><td>↑ / ↓</td><td>Jump to the previous / next block</td></tr>
     <tr><td>Esc · Ctrl+Del</td><td>Cancel edit · delete block</td></tr>
@@ -566,6 +590,7 @@
     <tr><td>Moving blocks</td><td>Drag snaps to the 10 px grid and to neighbours (edges, centres, rows, stacked above/below); Alt = free. The sheet scrolls when you drag near its edge. Arrow keys move highlighted blocks (Shift ×5, Alt 1 px)</td></tr>
     <tr><td>⊞ Palette</td><td>Click to insert operators, functions, matrices, units and Greek letters at the cursor (selected text is wrapped, e.g. sqrt(…)). Typed symbols like σ × ≤ √ work too</td></tr>
     <tr><td>📈 Plot</td><td>x–y plot block (toolbar insert mode or palette). Curves use variables/functions defined above, may end with “to unit”; the range may carry units (0'm … L). Hover for values</td></tr>
+    <tr><td>🔎 Find</td><td>Place it below a result to look for inputs that bring it into range. <code>Try</code>: <code>z.1 = 20..45</code>, <code>m.n = 2; 2,5; 3'mm</code>. <code>Want</code>: <code>ε.α = 1,3..1,5</code>, <code>S.H &gt;= 1</code>. Everything above is recalculated for each combination; “Use” writes a row into the sheet (Ctrl+Z undoes)</td></tr>
     <tr><td>Empirical formulas</td><td>If a result comes out with fractional unit powers (e.g. ∛MPa), it is treated as an empirical formula: you get the plain number (like SMath) and a grey note. End any plain-number result with = 'unit (or to unit) to give it a unit, e.g. σ := q*cos(α)/(m/2) = 'MPa. A fitting unit such as = 'MPa*m^0.5 keeps real units</td></tr>
     <tr><td>Import SMath</td><td>Opens an SMath Studio .sm worksheet: equations (with units, subscripts, unit placeholders and “=” results), text and bold headings, function descriptions, paper size and precision. Plots, programs (for/while/line), integrals and solvers are skipped or marked</td></tr>
     <tr><td>a, b := solve(…) =</td><td>Solve equations: <code>R.A, R.B := solve(R.A + R.B = P; R.A*a = R.B*b) =</code>. Units of the unknowns come from the equations</td></tr>
@@ -631,12 +656,13 @@
   <button id="selClear">Clear</button>
   <button id="selDone" title="Leave highlight mode (Esc)">Done</button>
 </div>
+<div id="toast" class="toast" aria-hidden="true" hidden></div>
 <div id="printView" aria-hidden="true"></div>
 
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 // Clean copy of this page for "Save HTML" (taken before the app renders anything into it).
 const PRISTINE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML
   .replace(/^<html[^>]*>/, '<html lang="en" data-theme="dark">');
@@ -1901,6 +1927,52 @@ const Engine = (() => {
     scope.set(PENDING, list);
   }
 
+  /** Clean-up of a raw result: empirical formulas, the requested unit, normal form. */
+  function settle(v, st) {
+    let note = null;
+    if (fractionalUnits(v)) v = wholeDimensions(v) || v;   // ∛(N·mm/MPa) is a length, not an empirical formula
+    if (fractionalUnits(v)) {
+      // Empirical formula (constants assume inputs in certain units): keep the number SMath would show,
+      // i.e. the value in the units as written (31·∛(680 MPa) → 272.6), unless the requested unit fits as is
+      // (fracture toughness: = 'MPa*m^0.5 keeps real units).
+      let kept = null;
+      if (st.target) { try { kept = convertTo(v, st.target); } catch (e) { kept = null; } }
+      if (kept) v = kept;
+      else {
+        const dropped = unitLabel(v);
+        v = v.toNumber();
+        note = `Empirical formula: units ${dropped} dropped, result is a plain number` +
+          (st.target ? ` given the unit ${st.target}.` : ". End with = 'unit to give the final result a unit.");
+        if (st.target) v = convertTo(v, st.target);
+      }
+    } else if (st.target) v = convertTo(v, st.target);
+    return { v: normalize(v, !!st.target), note };
+  }
+
+  /**
+   * A math line compiled once so it can be evaluated many times (Find blocks). `run` throws on errors;
+   * `full` goes through evalOne (solve, table elements, definitions that come later on the sheet).
+   */
+  function compileStep(src) {
+    const full = scope => { const r = evalOne(src, scope); if (r.error) throw new Error(r.error); return r.value; };
+    if (/:=\s*solve\s*\(/.test(src)) return { kind: 'solve', def: null, uses: [], opaque: true, run: full, full };
+    const st = Pre.parse(src);
+    if (st.kind === 'index') return { kind: 'index', st, def: st.name, uses: [], opaque: true, run: full, full };
+    const node = math.parse(st.expr), uses = new Set();
+    node.traverse(n => { if (n.isSymbolNode) uses.add(n.name); else if (n.isFunctionNode && n.fn && n.fn.name) uses.add(n.fn.name); });
+    if (st.kind === 'func') {
+      const def = st.name + '__fn', code = math.parse(`${def}(${st.params.join(', ')}) = ${st.expr}`).compile();
+      return { kind: 'func', st, name: st.name, def, uses, run: scope => code.evaluate(scope), full };
+    }
+    const code = node.compile();
+    const run = scope => {
+      const { v } = settle(code.evaluate(scope), st);
+      if (st.kind === 'assign') scope.set(st.name, v);
+      return v;
+    };
+    return { kind: st.kind, st, name: st.name, def: st.name, uses, run, full };
+  }
+
   function evalOne(src, scope) {
     let st = null, node = null;
     resolvePending(scope);
@@ -1924,24 +1996,7 @@ const Engine = (() => {
         math.parse(`${fname}(${st.params.join(', ')}) = ${st.expr}`).evaluate(scope);
         return { tex: Tex.line(st, node, scope, undefined), value: scope.get(fname), st };
       }
-      let v = node.evaluate(scope), note = null;
-      if (fractionalUnits(v)) v = wholeDimensions(v) || v;   // ∛(N·mm/MPa) is a length, not an empirical formula
-      if (fractionalUnits(v)) {
-        // Empirical formula (constants assume inputs in certain units): keep the number SMath would show,
-        // i.e. the value in the units as written (31·∛(680 MPa) → 272.6), unless the requested unit fits as is
-        // (fracture toughness: = 'MPa*m^0.5 keeps real units).
-        let kept = null;
-        if (st.target) { try { kept = convertTo(v, st.target); } catch (e) { kept = null; } }
-        if (kept) v = kept;
-        else {
-          const dropped = unitLabel(v);
-          v = v.toNumber();
-          note = `Empirical formula: units ${dropped} dropped, result is a plain number` +
-            (st.target ? ` given the unit ${st.target}.` : ". End with = 'unit to give the final result a unit.");
-          if (st.target) v = convertTo(v, st.target);
-        }
-      } else if (st.target) v = convertTo(v, st.target);
-      v = normalize(v, !!st.target);
+      const { v, note } = settle(node.evaluate(scope), st);
       if (st.kind === 'assign') scope.set(st.name, v);
       const showRes = st.show || st.kind === 'expr';
       return { tex: Tex.line(st, node, scope, showRes ? v : undefined), value: v, st, note };
@@ -1966,8 +2021,12 @@ const Engine = (() => {
   function run(blocks) {
     const scope = new Map();
     const results = new Map();
-    const order = sheetOrder(blocks.filter(b => b.type === 'math' || b.type === 'plot'));
-    for (const b of order) results.set(b.id, b.type === 'plot' ? Plot.compute(b.src, scope) : evalOne(b.src, scope));
+    const order = sheetOrder(blocks.filter(b => b.type === 'math' || b.type === 'plot' || b.type === 'find')), above = [];
+    for (const b of order) {
+      if (b.type === 'math') above.push(b.src);
+      results.set(b.id, b.type === 'plot' ? Plot.compute(b.src, scope)
+        : b.type === 'find' ? Find.compute(b.id, b.src, above.slice(), job => drawFind(b.id, job)) : evalOne(b.src, scope));
+    }
     // Deferred definitions whose missing name never appeared are real errors.
     resolvePending(scope);
     const left = new Set((scope.get(PENDING) || []).map(d => d.name));
@@ -2000,7 +2059,7 @@ const Engine = (() => {
     return keyOf(d);
   }
 
-  return { run, evalOne, convertTo, dimName, scopeBefore, dimKey };
+  return { run, evalOne, compileStep, convertTo, dimName, scopeBefore, dimKey };
 })();
 
 /* =====================================================================
@@ -2075,7 +2134,7 @@ function undo() {
 function validateSheet(o) {
   if (!o || !Array.isArray(o.blocks)) throw new Error('This file is not a MekCalc sheet (missing "blocks").');
   const blocks = o.blocks
-    .filter(b => b && ['math', 'text', 'heading', 'plot'].includes(b.type) && typeof b.src === 'string')
+    .filter(b => b && ['math', 'text', 'heading', 'plot', 'find'].includes(b.type) && typeof b.src === 'string')
     .map(b => ({ id: uid(), type: b.type, x: snap(+b.x || 0), y: snap(+b.y || 0), src: b.src }));
   const s = { ...DEFAULT_SETTINGS, ...(o.settings || {}) };
   s.decimals = [2, 3, 4, 6].includes(+s.decimals) ? +s.decimals : 4;
@@ -2139,9 +2198,17 @@ const KOPTS = { throwOnError: false, strict: false, output: 'html', trust: c => 
 const escHtml = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const find = id => sheet.blocks.find(b => b.id === id);
 
+let toastTimer = 0;
 function setStatus(msg) {
   const t = new Date();
-  $('#status').textContent = `${msg} · ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+  const st = $('#status'), toast = $('#toast');
+  st.textContent = `${msg} · ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+  st.title = msg;
+  if (st.scrollWidth <= st.clientWidth) return;              // a plain “Saved” leaves a longer message readable
+  toast.textContent = msg;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 5000);
 }
 
 function renderTex(view, tex) {
@@ -2182,9 +2249,9 @@ function renderAll() {
         msg.title = r.note;
         msg.setAttribute('aria-label', r.note);
       }
-    } else if (b.type === 'plot') {
+    } else if (b.type === 'plot' || b.type === 'find') {
       const r = results.get(b.id);
-      Plot.render(view, r);
+      (b.type === 'plot' ? Plot : Find).render(view, r);
       if (r && r.error) { el.classList.add('has-err'); msg.textContent = '⚠ ' + r.error; }
     } else if (b.type === 'text') view.innerHTML = richText(b.src);
     else view.textContent = b.src;
@@ -2198,6 +2265,15 @@ function renderAll() {
     applySelClasses();
   }
   sizeCanvas();
+}
+
+/** A long search moved on in the background: redraw just that block. */
+function drawFind(id, job) {
+  const el = els.get(id);
+  if (!el || results.get(id) !== job || (editing && editing.id === id)) return;
+  Find.render(el.querySelector('.view'), job);
+  el.classList.toggle('has-err', !!job.error);
+  el.querySelector('.msg').textContent = job.error ? '⚠ ' + job.error : '';
 }
 
 /** Formulas wider than the room left on their page wrap at + − = … (KaTeX inline line breaks). */
@@ -2667,6 +2743,7 @@ function startEdit(id, snap0) {
   const b = find(id), el = els.get(id);
   if (!b || !el) return;
   if (b.type === 'plot') { startPlotEdit(b, el, snap0); return; }
+  if (b.type === 'find') { startFindEdit(b, el, snap0); return; }
   el.classList.add('editing');
   const multi = b.type === 'text';
   const inp = document.createElement(multi ? 'textarea' : 'input');
@@ -3093,7 +3170,7 @@ canvas.addEventListener('pointerdown', e => {
     removeBlock(id, s0);
     return;
   }
-  if (e.target.closest('.ed, .plot-ed')) return;
+  if (e.target.closest('.ed, .plot-ed, .find-use')) return;
   const blkEl = e.target.closest('.blk');
   if (blkEl) {
     const id = blkEl.dataset.id;
@@ -3349,8 +3426,9 @@ const Palette = (() => {
       ['‖v‖', 'norm(|)', 'Norm / length'], ['size', 'size(|)', 'Size', 'fn'], ['m:n', '1:|', 'Range m:n'],
       ['Σ', 'sum(|)', 'Sum of elements'], ['I', 'identity(|)', 'Identity matrix'],
     ] },
-    { id: 'plot', title: 'Plot', cols: 2, items: [
+    { id: 'plot', title: 'Plot & find', cols: 2, items: [
       ['📈 x–y plot', '@plot', 'Insert a plot block below the last edited block', 'fn wide'],
+      ['🔎 Find values', '@find', 'Try a range of input values and see which ones give the result you want', 'fn wide'],
     ] },
   ];
 
@@ -3409,7 +3487,7 @@ const Palette = (() => {
       return;
     }
     const btn = e.target.closest('.pal-grid button');
-    if (btn && btn.dataset.ins === '@plot') { insertPlot(); return; }
+    if (btn && btn.dataset.ins[0] === '@') { insertPlot(btn.dataset.ins.slice(1)); return; }
     if (btn) insert(btn.dataset.ins);
   });
 
@@ -3647,13 +3725,12 @@ const Plot = (() => {
     });
   }
 
-  return { parseSpec, compute, render, unitPlain, DEF };
+  return { parseSpec, compute, render, unitPlain, unitOf, DEF };
 })();
 
 /** Plot blocks are edited with a small form; the plot above it previews live. */
 function startPlotEdit(b, el, snap0) {
   const spec = Plot.parseSpec(b.src);
-  el.classList.add('editing');
   const f = document.createElement('div');
   f.className = 'plot-ed';
   f.innerHTML =
@@ -3673,7 +3750,6 @@ function startPlotEdit(b, el, snap0) {
     <p class="pe-hint">Use variables and functions defined above, e.g. <code>M.g(x) to kN*m</code>.
       Units work in the range (<code>0'm</code> to <code>L</code>). Ctrl+Enter = Done · Esc = cancel.</p>`;
   f.querySelector('.pe-size').value = spec.size;
-  el.insertBefore(f, el.querySelector('.view'));
   const q = s => f.querySelector(s);
   const get = () => {
     const y = q('.pe-y').value.split('\n').map(s => s.trim()).filter(Boolean);
@@ -3683,20 +3759,27 @@ function startPlotEdit(b, el, snap0) {
       xunit: q('.pe-xu').value.trim(), size: q('.pe-size').value, n: spec.n, auto: !!spec.auto,
     });
   };
-  const ta = q('.pe-y');
+  const scope = Engine.scopeBefore(sheet.blocks, b.id);
+  startFormEdit(b, el, snap0, f, q('.pe-y'), get, (v, show) => show(v ? Plot.compute(v, scope) : null), Plot.render);
+}
+
+/** Form editor shared by plot and find blocks: form `f` above the block's view, which previews live. */
+function startFormEdit(b, el, snap0, f, ta, get, compute, render) {
+  const q = s => f.querySelector(s);
+  el.classList.add('editing');
+  el.insertBefore(f, el.querySelector('.view'));
   editing = {
     id: b.id, input: ta, orig: b.src, snap: snap0 || snapshot(), autoColon: null, live: null,
     scope: Engine.scopeBefore(sheet.blocks, b.id), getValue: get, form: f,
   };
-  const preview = () => {
+  const draw = res => {
     if (!editing || editing.form !== f) return;
-    const v = get();
-    const res = v ? Plot.compute(v, editing.scope) : null;
-    Plot.render(el.querySelector('.view'), res);
+    render(el.querySelector('.view'), res);
     const pe = q('.pe-err');
     pe.hidden = !(res && res.error);
     pe.textContent = res && res.error ? '⚠ ' + res.error : '';
   };
+  const preview = () => { if (editing && editing.form === f) compute(get(), draw); };
   let t = null;
   f.addEventListener('input', () => { clearTimeout(t); t = setTimeout(preview, 150); });
   f.addEventListener('change', preview);
@@ -3721,13 +3804,363 @@ function startPlotEdit(b, el, snap0) {
   setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 0);
 }
 
-function insertPlot() {
+function insertPlot(type = 'plot') {
   if (editing) commitEdit();
   const anchor = (lastEditedId && find(lastEditedId) && els.get(lastEditedId)) ? lastEditedId
     : (ordered().slice(-1)[0] || {}).id;
-  if (anchor) newBlockBelow(anchor, 'plot');
-  else createBlock('plot', 40, 40);
+  if (anchor) newBlockBelow(anchor, type);
+  else createBlock(type, 40, 40);
   if (editing) els.get(editing.id).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/* =====================================================================
+ * Find: try lists / ranges of input values, recalculate the sheet above for each combination,
+ * and list those whose results fall in the wanted ranges.
+ * ===================================================================*/
+const Find = (() => {
+  const MAX = 100000, FIRST_MS = 150, SLICE_MS = 30, ALL_MAX = 40;
+  const err = m => Object.assign(new Error(m), { friendly: true });
+  const clean = e => String(e && e.message || e).replace(/__q\("([^"]*)"\)/g, '$1');
+  const cache = new Map();                                   // block id → last job (a refresh doesn't search again)
+
+  function parseSpec(src) {
+    let o = {};
+    try { o = (src && JSON.parse(src)) || {}; } catch (e) { o = {}; }
+    const list = v => (Array.isArray(v) ? v.map(String) : []);
+    return {
+      vary: list(o.vary), want: list(o.want), show: ['auto', 'fit', 'all'].includes(o.show) ? o.show : 'auto',
+      rows: Math.min(200, Math.max(1, Math.round(+o.rows) || 12)),
+    };
+  }
+
+  const UNIT_TAIL = /'[^\s'0-9;][^';]*$/;
+  /** Range ends and steps are plain numbers (or use constants). */
+  function number(expr, what) {
+    const r = Engine.evalOne(expr, new Map());
+    if (r.error || typeof r.value !== 'number' || !isFinite(r.value)) throw err(`${what}: “${expr.trim()}” must be a number`);
+    return r.value;
+  }
+  /** "20..45", "0,2..0,6 step 0,1", "2; 2,5; 3'mm", "round(z.1*u)" → list of value sources. */
+  function values(text, name) {
+    const items = text.split(/(?:;|,\s+)(?![^()]*\))/).map(s => s.trim()).filter(Boolean);
+    if (!items.length) throw err(`${name}: no values to try`);
+    // A unit on the last value applies to all of them.
+    const m = items.length > 1 || text.includes('..') ? UNIT_TAIL.exec(items[items.length - 1]) : null;
+    const tail = m ? m[0] : '';
+    const num = s => number(tail ? s.trim().replace(UNIT_TAIL, '') : s.trim(), name);
+    const out = [];
+    for (const it of items) {
+      const r = /^(.+?)\.\.(.+?)(?:\s+step\s+(.+))?$/i.exec(it);
+      if (!r) { out.push(tail && !it.includes("'") ? it + tail : it); continue; }
+      const a = num(r[1]), b = num(r[2]);
+      const step = r[3] ? Math.abs(num(r[3])) : Number.isInteger(a) && Number.isInteger(b) ? 1 : Math.abs(b - a) / 10;
+      if (!(step > 0) && a !== b) throw err(`${name}: the step must not be 0`);
+      const n = a === b ? 0 : Math.floor(Math.abs(b - a) / step + 1e-9);
+      if (n >= 5000) throw err(`${name}: ${n + 1} values is too many. Use a larger step`);
+      for (let i = 0; i <= n; i++) out.push(String(+(a + Math.sign(b - a) * i * step).toPrecision(12)) + tail);
+    }
+    return out;
+  }
+
+  /** One line of "Want": x = a..b, a <= x <= b, x >= a, or just x (shown, no condition). */
+  function condition(line) {
+    let m, expr = line, lo = null, hi = null, loEq = true, hiEq = true;
+    const s = line.replace(/≤/g, '<=').replace(/≥/g, '>=');
+    if ((m = /^([^<>]+?)=\s*(.+?)\.\.(.+)$/.exec(s))) {
+      expr = m[1]; lo = m[2].trim(); hi = m[3].trim();
+      const u = UNIT_TAIL.exec(hi);
+      if (u && !lo.includes("'")) lo += u[0];
+    } else if ((m = /^(.+?)(<=?)(.+?)(<=?)(.+)$/.exec(s))) {
+      expr = m[3]; lo = m[1]; hi = m[5]; loEq = m[2] === '<='; hiEq = m[4] === '<=';
+    } else if ((m = /^(.+?)(<=|>=|<|>)(.+)$/.exec(s))) {
+      expr = m[1];
+      if (m[2][0] === '<') { hi = m[3]; hiEq = m[2] === '<='; } else { lo = m[3]; loEq = m[2] === '>='; }
+    } else if (/=\s*\S/.test(s)) throw err(`“${line}”: give a range (x = 1..2) or a limit (x >= 1)`);
+    expr = expr.trim().replace(/\s*=$/, '');
+    const step = t => {
+      const c = Engine.compileStep(t.trim());
+      if (c.kind !== 'expr') throw err(`“${line}”: use a name or an expression`);
+      return c;
+    };
+    return { line, expr, value: step(expr), lo: lo && step(lo), hi: hi && step(hi), loEq, hiEq, check: !!(lo || hi) };
+  }
+
+  /** `names`: what the sheet defines, so that a variable S or N isn't drawn as a unit. */
+  const nameTex = (src, names) => {
+    try { return Tex.line({ kind: 'expr', params: [] }, math.parse(Pre.parse(src).expr), names, undefined); }
+    catch (e) { return ''; }
+  };
+  const real = v => {
+    if (v && v.isTol) v = v.nom;
+    if (v && (v.isFraction || v.isBigNumber)) v = Number(v);
+    return (typeof v === 'number' && isFinite(v)) || (v && v.isUnit && isFinite(v.value)) ? v : null;
+  };
+
+  /** Everything needed to evaluate one combination; `before` = sources of the math blocks above, in order. */
+  function prepare(src, before) {
+    const spec = parseSpec(src);
+    const lines = a => a.map(s => s.trim()).filter(Boolean);
+    const wants = lines(spec.want).map(condition);
+    const steps = before.map(s => { try { return Engine.compileStep(s); } catch (e) { return null; } });
+    const names = new Map(steps.filter(s => s && s.def).map(s => [s.def, 1]));
+    const vary = lines(spec.vary).map(line => {
+      const m = /^([^=:]+?)\s*:?=\s*(.+)$/.exec(line);
+      if (!m) throw err(`“${line}”: write name = values, e.g. z.1 = 20..45`);
+      const label = m[1].trim(), name = Pre.parse(label + ' := 1').name;
+      let at = -1;
+      steps.forEach((s, i) => { if (s && s.kind === 'assign' && s.name === name) at = i; });
+      if (at < 0) throw err(`${label} is not defined above this block`);
+      const options = values(m[2], label).map(v => ({ text: v, step: Engine.compileStep(`${label} := ${v}`) }));
+      return { label, name, at, options, tex: nameTex(label, names) };
+    });
+    if (!vary.length) throw err('Add at least one value to try, e.g. z.1 = 20..45');
+    if (!wants.length) throw err('Add a result to look at, e.g. ε.α = 1,3..1,5');
+    if (new Set(vary.map(v => v.name)).size < vary.length) throw err('Each value can be listed only once');
+    const total = vary.reduce((n, v) => n * v.options.length, 1);
+    if (total > MAX) throw err(`${total.toLocaleString('en')} combinations is too many (max ${MAX.toLocaleString('en')}). Use fewer values or larger steps`);
+    wants.forEach(w => { w.tex = nameTex(w.expr, names); });
+
+    // Only the formulas the results depend on are recalculated (solve / table elements: everything is).
+    const all = steps.some(s => s && s.opaque), need = new Set(), queue = [], used = new Set();
+    const add = names => { for (const n of names) if (!need.has(n)) { need.add(n); queue.push(n); } };
+    for (const w of wants) for (const c of [w.value, w.lo, w.hi]) if (c) add(c.uses);
+    while (queue.length) {
+      const n = queue.pop();
+      steps.forEach((s, i) => {
+        if (!s || s.def !== n) return;
+        used.add(i);
+        add(s.uses);
+        for (const v of vary) if (v.at === i) v.options.forEach(o => add(o.step.uses));
+      });
+    }
+    const idle = all ? null : vary.find(v => !used.has(v.at));
+    const plan = steps.map((s, i) => ({ s, i, v: vary.findIndex(v => v.at === i) })).filter(p => p.s && (all || used.has(p.i)));
+    const job = { spec, vary, wants, plan, total, slow: all, idle: idle ? idle.label : null };
+    job.now = evaluate(job, null);
+    if (job.now.undef && !job.slow) { job.slow = true; job.now = evaluate(job, null); }   // definitions that come later on the sheet
+    return job;
+  }
+
+  /** Limit in the same terms as the result `v` (SI value for units). */
+  function limit(w, code, v, scope) {
+    if (!code) return null;
+    const x = real(code.run(scope));
+    if (x === null) throw err(`“${w.line}”: the limit is not a number`);
+    if (!v.isUnit) {
+      if (x.isUnit) throw err(`“${w.line}”: ${w.expr} has no unit, but the limit has one`);
+      return x;
+    }
+    if (x === 0) return 0;
+    if (!x.isUnit) throw err(`“${w.line}”: give the limit a unit, e.g. ${Plot.unitPlain(Plot.unitOf(v))}`);
+    if (!x.equalBase(v)) throw err(`“${w.line}”: the limit has a different kind of unit`);
+    return x.value;
+  }
+
+  /** pick = option index per varied value, or null for the sheet as it is now. */
+  function evaluate(job, pick) {
+    const scope = new Map(), tried = [];
+    let undef = false, fits = true, score = 0, miss = 0, why = null;
+    for (const { s, v } of job.plan) {
+      const step = v >= 0 && pick ? job.vary[v].options[pick[v]].step : s;
+      try {
+        const val = job.slow ? step.full(scope) : step.run(scope);
+        if (v >= 0) tried[v] = val;
+      } catch (e) {
+        if (/Undefined symbol/.test(String(e.message))) undef = true;
+        if (step.def && !job.slow) scope.delete(step.def);     // never go on with an older value of the same name
+      }
+    }
+    const out = job.wants.map(w => {
+      let v = null;
+      try {
+        v = real(job.slow ? w.value.full(scope) : w.value.run(scope));
+        if (v === null) throw new Error('no real value');
+        if (!w.check) return { v, ok: null };
+        const x = v.isUnit ? v.value : v, lo = limit(w, w.lo, v, scope), hi = limit(w, w.hi, v, scope);
+        const eps = 1e-12 * Math.abs(x);
+        const okLo = lo === null || (w.loEq ? x >= lo - eps : x > lo + eps);
+        const okHi = hi === null || (w.hiEq ? x <= hi + eps : x < hi - eps);
+        const both = lo !== null && hi !== null;
+        const size = (both && hi !== lo ? Math.abs(hi - lo) / 2 : Math.abs(lo !== null ? lo : hi)) || 1;
+        if (both) score += Math.abs(x - (lo + hi) / 2) / size;
+        if (!okLo) miss += (lo - x) / size;
+        if (!okHi) miss += (x - hi) / size;
+        if (!(okLo && okHi)) fits = false;
+        return { v, ok: okLo && okHi };
+      } catch (e) {
+        fits = false; miss = Infinity; why = why || e;
+        return { v, ok: false };
+      }
+    });
+    return { pick, tried, out, fits, score, miss, undef, why };
+  }
+
+  const best = (a, b) => a.score - b.score || a.n - b.n;
+  /** Works for about `ms`; true when every combination has been tried. */
+  function advance(job, ms) {
+    const stop = performance.now() + ms;
+    while (job.done < job.total) {
+      let k = job.done;
+      const pick = new Array(job.vary.length);
+      for (let i = job.vary.length - 1; i >= 0; i--) { const n = job.vary[i].options.length; pick[i] = k % n; k = Math.floor(k / n); }
+      const r = evaluate(job, pick);
+      r.n = job.done++;
+      if (r.fits) job.fitCount++;
+      else if (!job.near || r.miss < job.near.miss) job.near = r;
+      if (r.fits || job.all) job.rows.push(r);
+      if (!job.all && job.rows.length > 2000) job.rows = job.rows.sort(best).slice(0, 500);
+      if (!job.why && r.why) job.why = r.why;
+      if (performance.now() > stop) break;
+    }
+    if (job.done < job.total) return false;
+    if (!job.fitCount && job.why && job.why.friendly) job.error = clean(job.why);   // e.g. a limit without a unit
+    return true;
+  }
+
+  /** Starts (or returns the cached) search. A long one continues in the background and calls `update`. */
+  function compute(id, src, before, update) {
+    const key = JSON.stringify([src, before]), old = cache.get(id);
+    if (old && old.key === key) { old.update = update; return old; }
+    let job;
+    try {
+      job = prepare(src, before);
+      const all = job.spec.show === 'all' || (job.spec.show === 'auto' && job.vary.length === 1 && job.total <= ALL_MAX);
+      if (all && job.total > 2000) throw err('Showing everything works up to 2000 combinations. Choose “Best fits”');
+      Object.assign(job, { key, all, done: 0, rows: [], fitCount: 0, near: null, why: null, error: null, update });
+      if (!advance(job, FIRST_MS)) {
+        let drawn = performance.now();
+        const more = () => {
+          if (cache.get(id) !== job || job.done >= job.total) return;                   // the sheet changed: this search is out of date
+          const end = advance(job, SLICE_MS);
+          if (end || performance.now() - drawn > 250) { drawn = performance.now(); job.update(job); }
+          if (!end) setTimeout(more, 0);
+        };
+        setTimeout(more, 0);
+      }
+    } catch (e) {
+      job = { key, spec: parseSpec(src), error: clean(e) };
+    }
+    cache.set(id, job);
+    return job;
+  }
+
+  function cell(v) {
+    const x = real(v);
+    if (x === null) return '–';
+    const fmt = n => { const t = fmtNum(n); return t.includes('\\') ? n.toExponential(3).replace(/\.?0+e/, 'e') : t; };
+    if (!x.isUnit) return fmt(x);
+    const u = Plot.unitOf(x);
+    return `${fmt(x.toNumber(u))} <em>${escHtml(Plot.unitPlain(u))}</em>`;
+  }
+  const same = (a, b) => {
+    a = real(a); b = real(b);
+    if (a === null || b === null || !!a.isUnit !== !!b.isUnit) return false;
+    const x = a.isUnit ? a.value : a, y = b.isUnit ? b.value : b;
+    return Math.abs(x - y) <= 1e-9 * Math.max(Math.abs(x), Math.abs(y));
+  };
+  function limits(w) {
+    const t = c => c.st.src.replace(/'/g, ' ').trim();
+    if (w.lo && w.hi) return `${t(w.lo)} … ${t(w.hi)}`;
+    return w.lo ? `${w.loEq ? '≥' : '>'} ${t(w.lo)}` : w.hi ? `${w.hiEq ? '≤' : '<'} ${t(w.hi)}` : '';
+  }
+
+  function render(view, job) {
+    if (!job || job.error) {
+      view.innerHTML = `<div class="find find-empty">🔎 ${job ? 'Nothing to show yet' : 'Find values'}</div>`;
+      return;
+    }
+    const running = job.done < job.total, checks = job.wants.some(w => w.check), n = x => x.toLocaleString('en');
+    let rows = [...job.rows].sort(job.all ? (a, b) => a.n - b.n : best);
+    const max = job.all && job.total <= ALL_MAX ? ALL_MAX : job.spec.rows, more = (job.all ? rows.length : job.fitCount) - max;
+    rows = rows.slice(0, max);
+    let head = running ? `Searching… ${Math.floor(100 * job.done / job.total)}% · ${n(job.fitCount)} fit so far`
+      : checks ? `${n(job.fitCount)} of ${n(job.total)} fit` : `${n(job.total)} tried`;
+    if (!running && !job.all && !job.fitCount && job.near && isFinite(job.near.miss)) { rows = [job.near]; head += ' · closest:'; }
+    job.shown = rows;
+    const th = (tex, text, lim) => `<th><span data-tex="${escHtml(tex)}">${escHtml(text)}</span>${lim ? `<small>${escHtml(lim)}</small>` : ''}</th>`;
+    const line = (r, i) => {
+      const cur = job.vary.every((v, k) => same(r.tried[k], job.now.tried[k]));
+      return `<tr class="${checks ? (r.fits ? 'fit' : 'no') : ''}${cur ? ' now' : ''}">` +
+        job.vary.map((v, k) => `<td>${cell(r.tried[k])}</td>`).join('') +
+        r.out.map(o => `<td class="${o.ok === null ? '' : o.ok ? 'ok' : 'bad'}">${cell(o.v)}</td>`).join('') +
+        `<td class="find-act">${cur ? '<span>in use</span>'
+          : `<button type="button" class="find-use" data-i="${i}" title="Write these values into the sheet">Use</button>`}</td></tr>`;
+    };
+    view.innerHTML = `<div class="find"><div class="find-hd">🔎 ${head}</div>` +
+      (rows.length ? '<table><thead><tr>' + job.vary.map(v => th(v.tex, v.label)).join('') +
+        job.wants.map(w => th(w.tex, w.expr, limits(w))).join('') + '<th class="find-act"></th></tr></thead><tbody>' +
+        rows.map(line).join('') + '</tbody></table>' : '') +
+      (more > 0 ? `<div class="find-ft">+ ${n(more)} more</div>` : '') +
+      (job.idle ? `<div class="find-ft">ⓘ ${escHtml(job.idle)} has no effect on these results</div>` : '') + '</div>';
+    view.querySelectorAll('[data-tex]').forEach(h => {
+      if (h.dataset.tex) renderTex(h, h.dataset.tex);
+    });
+  }
+
+  /** New sources for the definitions behind row i: [[index of the math block above, source], …]. */
+  function changes(id, i) {
+    const job = cache.get(id), r = job && job.shown && job.shown[i];
+    if (!r) return null;
+    return job.vary.map((v, k) => {
+      const text = v.options[r.pick[k]].text, plain = /^-?[\d.,]+\s*('.*)?$/.test(text);
+      return [v.at, `${v.label} := ${text}${plain ? '' : ' ='}`];
+    });
+  }
+  /** Completes a search still running in the background (before printing). */
+  function finish(id) {
+    const job = cache.get(id);
+    if (!job || job.error || job.done >= job.total) return;
+    advance(job, Infinity);
+    job.update(job);
+  }
+  return { parseSpec, compute, render, changes, finish };
+})();
+
+/** Math blocks evaluated before block `id`, in sheet order. */
+const mathBefore = id => {
+  const list = ordered();
+  return list.slice(0, Math.max(0, list.findIndex(b => b.id === id))).filter(b => b.type === 'math');
+};
+
+function useFound(id, i) {
+  if (editing) commitEdit();
+  const ch = Find.changes(id, i), blocks = mathBefore(id);
+  if (!ch || ch.some(([k]) => !blocks[k])) return;
+  pushUndo();
+  for (const [k, src] of ch) blocks[k].src = src;
+  refresh();
+  setStatus(`Set ${ch.map(c => c[1].replace(/ =$/, '')).join(', ')} · Ctrl+Z to undo`);
+}
+
+function startFindEdit(b, el, snap0) {
+  const spec = Find.parseSpec(b.src);
+  if (!b.src) {
+    const last = find(lastEditedId);                       // start from the result the user was just looking at
+    const m = last && last.type === 'math' && /^\s*([^:=()]+?)\s*:=/.exec(last.src);
+    if (m) spec.want = [m[1]];
+  }
+  const f = document.createElement('div');
+  f.className = 'plot-ed find-ed';
+  f.innerHTML =
+    `<label>Try: one name per line, with the values to test
+      <textarea class="fe-vary" rows="3" spellcheck="false" placeholder="z.1 = 20..45&#10;m.n = 2; 2,5; 3'mm">${escHtml(spec.vary.join('\n'))}</textarea></label>
+    <label>Want: results and their range, one per line
+      <textarea class="fe-want" rows="2" spellcheck="false" placeholder="ε.α = 1,3..1,5&#10;S.H >= 1">${escHtml(spec.want.join('\n'))}</textarea></label>
+    <div class="pe-row">
+      <label>Show <select class="fe-show"><option value="auto">Automatic</option><option value="fit">Best fits</option><option value="all">Everything tried</option></select></label>
+      <label class="pe-narrow">Rows <input class="fe-rows" value="${spec.rows}" inputmode="numeric"></label>
+      <button type="button" class="pe-ok">Done</button>
+    </div>
+    <p class="pe-err" hidden></p>
+    <p class="pe-hint">Values: <code>20..45</code>, <code>0,2..0,6 step 0,1</code>, <code>160; 180; 200'mm</code> or a formula such as
+      <code>round(z.1*u)</code>. Limits: <code>x = 1..2</code>, <code>x >= 1</code>. Ctrl+Enter = Done · Esc = cancel.</p>`;
+  f.querySelector('.fe-show').value = spec.show;
+  const q = s => f.querySelector(s), list = s => q(s).value.split('\n').map(t => t.trim()).filter(Boolean);
+  const before = mathBefore(b.id).map(m => m.src);
+  startFormEdit(b, el, snap0, f, q('.fe-vary'), () => {
+    const vary = list('.fe-vary'), want = list('.fe-want');
+    return vary.length || (b.src && want.length) ? JSON.stringify({ vary, want, show: q('.fe-show').value, rows: +q('.fe-rows').value || 12 }) : '';
+  }, (v, show) => show(v ? Find.compute('editing', v, before, show) : null), Find.render);
 }
 
 /* =====================================================================
@@ -3893,35 +4326,56 @@ function tidy() {
   setStatus(`Tidied ${target.length} block${target.length === 1 ? '' : 's'} · Ctrl+Z to undo`);
 }
 
-/** Tab: next block on the same row (same page), or a new block to its right; Shift+Tab: previous one. */
+/**
+ * Tab stays on the current page: the next block on the row, else a new block to its right, else (row full)
+ * the row below. It never opens a block on the page beside or below. Shift+Tab: previous block on the row.
+ */
 function tabMove(id, dir) {
   const s0 = snapshot();
+  const isNew = !!editing && editing.orig === '';
   commitEdit();                       // measure the rendered block, not its (wider) editor
   const b = find(id), el = els.get(id);
   if (!b || !el) return;              // an empty block was removed on commit
   const g = Pages.geom();
   const [c, r] = Pages.cellOf(b, g);
-  const top = b.y, bot = b.y + el.offsetHeight;
-  const row = sheet.blocks.filter(o => {
+  const pageRight = (c + 1) * g.pw, pageBottom = (r + 1) * g.ph;
+  const onPage = sheet.blocks.filter(o => {
     if (!els.get(o.id)) return false;
     const [oc, or] = Pages.cellOf(o, g);
-    return oc === c && or === r && o.y < bot && o.y + bh(o) > top;
-  }).sort((p, q) => p.x - q.x);
-  const i = row.indexOf(b), next = row[i + dir];
-  const right = b.x + el.offsetWidth;
-  const rowLeft = row.length ? row[0].x : b.x;
-  const rowBottom = Math.max(...row.map(o => o.y + bh(o)), bot);
-  if (next && find(next.id)) { startEdit(next.id); return; }
+    return oc === c && or === r;
+  });
+  const rowOf = k => onPage.filter(o => o.y < k.y + bh(k) && o.y + bh(o) > k.y).sort((p, q) => p.x - q.x);
+  const bottomOf = list => Math.max(...list.map(o => o.y + bh(o)));
+  let row = rowOf(b);
+  if (dir > 0 && isNew && row[0] !== b && b.x + el.offsetWidth > pageRight) {
+    // The block just typed came out wider than the room left on the page: it starts the next line instead.
+    const y = snap(bottomOf(row.filter(o => o !== b).concat(b)) + 12);
+    if (y + el.offsetHeight <= pageBottom) {
+      b.x = row[0].x; b.y = y;
+      resolveOverlaps([b.id]);
+      refresh();
+      row = rowOf(b);
+    }
+  }
+  const next = row[row.indexOf(b) + dir];
+  if (next) { startEdit(next.id); return; }
   if (dir < 0) return;
-  const nx = snap(right + 30);
-  if (nx + 120 <= (c + 1) * g.pw) { createBlock('math', nx, b.y, s0); return; }
-  // No room on this row of the page: start the next line under the row's first block.
-  let y = snap(rowBottom + 12);
-  if (y + 30 > (r + 1) * g.ph) y = snap((r + 1) * g.ph + 20);
-  createBlock('math', rowLeft, y, s0);
+  const nx = snap(b.x + els.get(b.id).offsetWidth + 30);      // its element is new after a refresh
+  if (nx + 120 <= pageRight) { createBlock('math', nx, b.y, s0); return; }
+  // No room on this row: go down, to the existing row if one is there, else to a new line.
+  const rowBottom = bottomOf(row), y = snap(rowBottom + 12);
+  const below = onPage.filter(o => o.y >= rowBottom - 2).sort((p, q) => p.y - q.y || p.x - q.x)[0];
+  if (below && below.y < y + 35) { startEdit(rowOf(below)[0].id); return; }
+  if (y + 30 <= pageBottom) { createBlock('math', row[0].x, y, s0); return; }
+  startEdit(b.id);
+  setStatus('This page is full · Enter continues on the next page');
 }
 
 /* ---------- toolbar ---------- */
+canvas.addEventListener('click', e => {
+  const u = e.target.closest('.find-use');
+  if (u) useFound(u.closest('.blk').dataset.id, +u.dataset.i);
+});
 $('#insMode').addEventListener('click', e => {
   const btn = e.target.closest('button'); if (!btn) return;
   insertMode = btn.dataset.mode;
@@ -4471,6 +4925,11 @@ const SMathExport = (() => {
           body = mathRegion(b, res, ctx);
           stats.math++;
         } else if (b.type === 'plot') { body = plotRegion(b, ctx); stats.plots++; }
+        else if (b.type === 'find') {                          // SMath has no such block: keep the question as text
+          const f = Find.parseSpec(b.src);
+          body = textXml(`Find values: ${f.vary.join('; ')} → ${f.want.join('; ')}`, false);
+          stats.text++;
+        }
         else { body = textXml(b.src, b.type === 'heading'); stats.text++; }
       } catch (err) {
         stats.failed.push(`${b.src.slice(0, 50)}: ${err.message}`);
@@ -4688,6 +5147,7 @@ function firstHeading() {
 /** One printed page per sheet page, in the chosen page order. WYSIWYG positions inside each page. */
 function buildPrintView(o) {
   if (editing) commitEdit();
+  for (const b of sheet.blocks) if (b.type === 'find') Find.finish(b.id);
   const pv = $('#printView');
   pv.innerHTML = '';
   pv.className = (o.color ? '' : 'pv-mono ') + (o.errors ? '' : 'pv-noerr');
@@ -5054,7 +5514,7 @@ syncSettingsUI();
 refresh();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeCanvas);
 
-window.EngCalc = { APP_VERSION, pristineHtml: () => PRISTINE_HTML, Pre, Engine, Tex, Plot, tidy, SMathImport, SMathExport, SaveHTML, selfTest, get sheet() { return sheet; } };
+window.EngCalc = { APP_VERSION, pristineHtml: () => PRISTINE_HTML, Pre, Engine, Tex, Plot, Find, tidy, SMathImport, SMathExport, SaveHTML, selfTest, get sheet() { return sheet; } };
 })();
 </script>
 </body>
