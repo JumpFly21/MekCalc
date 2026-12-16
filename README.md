@@ -50,3 +50,7 @@ See [tests/README.md](tests/README.md) for what is covered.
 
 - The JavaScript API (`window.EngCalc`) and the sheet file format id (`"app": "EngCalc"`) keep their original names, so existing sheets still open.
 - Version 1.0.0 is the first release under the MekCalc name.
+
+## License
+
+[MIT](LICENSE). The app uses [math.js](https://mathjs.org) (Apache-2.0) and [KaTeX](https://katex.org) (MIT), which keep their own licenses.
