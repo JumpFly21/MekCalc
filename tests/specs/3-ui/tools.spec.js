@@ -175,8 +175,10 @@ test('a single click on empty grid only marks the spot; typing there or a double
   await expect(ed).toBeFocused();
   await expect(ed).toHaveValue("b:= 2'mm");
   await ed.press('Enter');
+  await expect(page.locator('.blk .ed')).toHaveValue('');                    // Enter opened the next, empty block
+  await expect(page.locator('.blk .ed')).toBeFocused();
   await page.keyboard.press('Escape');
-  expect(await srcs(page)).toEqual(['a := 1', "b:= 2'mm"]);
+  await expect.poll(() => srcs(page)).toEqual(['a := 1', "b:= 2'mm"]);
   // "#" first makes a heading; a Polish letter with AltGr works as the first key
   await page.mouse.click(c.x + 300, c.y + 450);
   await page.keyboard.type('#Dane');

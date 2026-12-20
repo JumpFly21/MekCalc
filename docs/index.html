@@ -49,9 +49,10 @@
   <figcaption>Przykład: wałek obciążony siłą. Po prawej paleta, z której można wstawiać litery greckie, jednostki i funkcje.</figcaption>
 </figure>
 
+<div class="note"><p><b>Język.</b> Program otwiera się po polsku, gdy przeglądarka (albo Windows) jest po polsku. Język zmienia mały znacznik <b>EN</b> / <b>PL</b> pod nazwą MekCalc w lewym górnym rogu; wybór jest zapamiętany. Wzory piszesz tak samo w obu językach.</p></div>
 <h2>Pierwsze obliczenie</h2>
 <ol>
-  <li>Kliknij <b>＋ New</b>, żeby zacząć od pustego arkusza.</li>
+  <li>Kliknij <b>＋ Nowy</b>, żeby zacząć od pustego arkusza.</li>
   <li>Kliknij w dowolnym miejscu arkusza (pojawi się migający znacznik) i wpisz <code>F := 5'kN</code>. Naciśnij <kbd>Enter</kbd>. Puste pole otwiera też podwójne kliknięcie.</li>
   <li>W nowym polu wpisz <code>A := 400'mm^2</code> i naciśnij <kbd>Enter</kbd>.</li>
   <li>Wpisz <code>sigma := F/A to MPa =</code> i naciśnij <kbd>Enter</kbd>. Pojawi się σ = 12,5 MPa.</li>
@@ -72,7 +73,7 @@
 <tr><td><code>min(3; 5)</code>, <code>max(2,5; 4)</code></td><td>Argumenty oddziela średnik.</td></tr>
 <tr><td><code>A(d) := π*d^2/4</code></td><td>Własna funkcja. Potem wystarczy <code>A(20'mm) =</code>.</td></tr>
 <tr><td><code>if(x &gt; 1; 10; 20)</code></td><td>Warunek: gdy spełniony, 10, w przeciwnym razie 20.</td></tr>
-<tr><td><code>if(σ.g &lt;= k.g; "OK"; "NOK") =</code></td><td>Sprawdzenie warunku: OK na zielono, NOK na czerwono. Gotowe jest w palecie jako <b>✓ check</b>.</td></tr>
+<tr><td><code>if(σ.g &lt;= k.g; "OK"; "NOK") =</code></td><td>Sprawdzenie warunku: OK na zielono, NOK na czerwono. Gotowe jest w palecie jako <b>✓ warunek</b>.</td></tr>
 <tr><td><code>R.A, R.B := solve(R.A + R.B = F; R.A*a = R.B*b) =</code></td><td>Układ równań, na przykład reakcje podpór.</td></tr>
 <tr><td><code>fit(50'mm; "H7/g6") =</code></td><td>Pasowanie: odchyłki oraz luz najmniejszy i największy.</td></tr>
 </table></div>
@@ -84,24 +85,24 @@
 <p>Część wzorów z podręczników jest empiryczna, czyli jednostki się w nich nie zgadzają. Program podaje wtedy samą liczbę z szarą uwagą. Jednostkę dopisujesz na końcu, na przykład <code>= 'mm</code>. Sprawdź wcześniej, w jakich jednostkach wzór wymaga danych.</p>
 
 <h2>Paleta: gotowe wzory i stałe</h2>
-<p>Przycisk <b>⊞ Palette</b> otwiera panel po prawej stronie.</p>
+<p>Przycisk <b>⊞ Paleta</b> otwiera panel po prawej stronie.</p>
 <ul>
-  <li><b>Templates</b> wstawia pod arkuszem gotowe obliczenie: belkę podpartą z siłą w środku, wał skręcany, śrubę, spoinę pachwinową albo przekroje (koło, rura, prostokąt). Zmień dane na swoje.</li>
-  <li><b>Constants</b> wstawia wartości: g, E i G stali i aluminium, gęstości.</li>
+  <li><b>Gotowe wzory</b> wstawia pod arkuszem gotowe obliczenie: belkę podpartą z siłą w środku, wał skręcany, śrubę, spoinę pachwinową albo przekroje (koło, rura, prostokąt). Zmień dane na swoje.</li>
+  <li><b>Stałe</b> wstawia wartości: g, E i G stali i aluminium, gęstości.</li>
   <li>Przy pisaniu wzoru program podpowiada nazwy zdefiniowane wyżej. <kbd>Tab</kbd> wstawia podpowiedź.</li>
 </ul>
 <div class="note"><p>Gotowe wzory używają typowych nazw, takich jak F czy L. Jeśli masz je już w arkuszu, nowa wartość zastąpi poprzednią w dalszej części arkusza.</p></div>
 
 <h2>Tekst, nagłówki i wykresy</h2>
 <ul>
-  <li><b>Tekst:</b> w pustym polu wpisz najpierw <code>"</code>. <b>Nagłówek:</b> najpierw <code>#</code>. Można też użyć przycisków <b>Text</b> i <b>Heading</b>.</li>
-  <li><b>Wykres:</b> kliknij <b>Plot</b>, a potem miejsce na arkuszu. Podaj funkcję określoną wyżej i zakres, na przykład od <code>0'mm</code> do <code>a + b</code>.</li>
-  <li><b>Przesuwanie:</b> przeciągnij pole myszą. Przycisk <b>Tidy</b> układa arkusz w równe wiersze.</li>
+  <li><b>Tekst:</b> w pustym polu wpisz najpierw <code>"</code>. <b>Nagłówek:</b> najpierw <code>#</code>. Można też użyć przycisków <b>Tekst</b> i <b>Nagł.</b>.</li>
+  <li><b>Wykres:</b> kliknij <b>Wykres</b>, a potem miejsce na arkuszu. Podaj funkcję określoną wyżej i zakres, na przykład od <code>0'mm</code> do <code>a + b</code>.</li>
+  <li><b>Przesuwanie:</b> przeciągnij pole myszą. Przycisk <b>Ułóż</b> układa arkusz w równe wiersze.</li>
   <li><b>Zwijanie:</b> strzałka ▾ obok nagłówka zwija sekcję do następnego nagłówka. Zwinięte wzory nadal się liczą i drukują.</li>
 </ul>
 
 <h2>Dobieranie wartości</h2>
-<p>Przycisk <b>Find</b> sprawdza wiele wartości naraz i pokazuje te, które spełniają warunek. Wstaw go pod wynikiem, o który chodzi.</p>
+<p>Przycisk <b>Szukaj</b> sprawdza wiele wartości naraz i pokazuje te, które spełniają warunek. Wstaw go pod wynikiem, o który chodzi.</p>
 <figure>
   <img src="img/find.png" width="234" height="231" alt="Tabela sześciu średnic od 35 do 60 mm z naprężeniem dla każdej; cztery mieszczą się poniżej 90 MPa">
   <figcaption>Które średnice dają naprężenie najwyżej 90 MPa. Zielone wartości spełniają warunek.</figcaption>
@@ -109,16 +110,16 @@
 <ul>
   <li>Co zmieniać: <code>d = 35..60 step 5'mm</code> albo lista <code>m.n = 2; 2,5; 3'mm</code>.</li>
   <li>Jaki ma być wynik: <code>σ.g &lt;= 90'MPa</code> albo zakres <code>ε.α = 1,3..1,5</code>.</li>
-  <li><b>Use</b> wpisuje wybrany wiersz do arkusza. <kbd>Ctrl</kbd>+<kbd>Z</kbd> to cofa.</li>
+  <li><b>Użyj</b> wpisuje wybrany wiersz do arkusza. <kbd>Ctrl</kbd>+<kbd>Z</kbd> to cofa.</li>
 </ul>
 
 <h2>Zapisywanie i oddawanie pracy</h2>
 <div class="tab"><table>
 <tr><th>Przycisk</th><th>Do czego służy</th></tr>
-<tr><td><b>💾 Save</b></td><td>Zapisuje arkusz do pliku <code>.json</code>. Ten plik otwierasz później przyciskiem <b>📂 Open</b>.</td></tr>
-<tr><td><b>🖨 Print / PDF</b></td><td>Drukuje lub zapisuje PDF. W oknie drukowania wybierz „Zapisz jako PDF”.</td></tr>
-<tr><td><b>🌐 HTML</b></td><td>Jeden plik z arkuszem i programem w środku. Odbiorca otwiera go w przeglądarce i może zmieniać wartości. W tym samym oknie jest <b>🔗 Copy link</b>: link, który otwiera arkusz w wersji online. Arkusz jest zapisany w samym linku i nigdzie nie trafia.</td></tr>
-<tr><td><b>Import .sm</b>, <b>Export .sm</b></td><td>Wymiana plików ze SMath Studio. Po imporcie sprawdź arkusz: programy (pętle) i całki nie są przenoszone.</td></tr>
+<tr><td><b>💾 Zapisz</b></td><td>Zapisuje arkusz do pliku <code>.json</code>. Ten plik otwierasz później przyciskiem <b>📂 Otwórz</b>.</td></tr>
+<tr><td><b>🖨 Drukuj</b></td><td>Drukuje lub zapisuje PDF. W oknie drukowania wybierz „Zapisz jako PDF”.</td></tr>
+<tr><td><b>🌐 HTML</b></td><td>Jeden plik z arkuszem i programem w środku. Odbiorca otwiera go w przeglądarce i może zmieniać wartości. W tym samym oknie jest <b>🔗 Kopiuj link</b>: link, który otwiera arkusz w wersji online. Arkusz jest zapisany w samym linku i nigdzie nie trafia.</td></tr>
+<tr><td><b>Import</b>, <b>Eksport</b></td><td>Wymiana plików ze SMath Studio. Po imporcie sprawdź arkusz: programy (pętle) i całki nie są przenoszone.</td></tr>
 </table></div>
 <div class="note"><p><b>Zapisuj pracę do pliku.</b> Arkusz zapamiętuje się sam, ale tylko w tej przeglądarce na tym komputerze. Wyczyszczenie danych przeglądarki go usuwa, a w trybie prywatnym lub na komputerze w laboratorium znika po zamknięciu. Arkusz nie jest nigdzie wysyłany.</p></div>
 
@@ -144,7 +145,7 @@
 <tr><td><kbd>Ctrl</kbd> i kółko myszy</td><td>Powiększenie</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Spacja</kbd></td><td>Lista jednostek</td></tr>
 </table></div>
-<p>Pełny opis po angielsku jest w programie pod przyciskiem <b>?</b>.</p>
+<p>Pełny opis jest w programie pod przyciskiem <b>?</b>.</p>
 
 <h2>Co warto wiedzieć przed użyciem</h2>
 <ul>

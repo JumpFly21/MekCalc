@@ -21,6 +21,7 @@ heading and plot blocks anywhere on a grid sheet, and they evaluate top-to-botto
 - **Sheet and pages:** A4/A3/Letter page grid, page order, and print or PDF in a white report layout. Save HTML gives one self-contained file.
 - **Views:** 1 page (standard, fitted top to bottom), 2 pages side by side, or a free canvas. Pages are centred and fitted to the window width or height, and move side by side when you switch to 2 pages. Zoom with Ctrl+wheel, pan with the middle mouse button or Space+drag, and move between pages with PgUp/PgDn.
 - **Editing:** Tab goes to the next block on the row, then down to the next row, and stays on the current page. dragging snaps to the grid and to neighbouring blocks. Highlight with Shift+drag, nudge with the arrow keys, and Tidy lays blocks out in rows and columns. Undo is available.
+- **English or Polish:** the interface follows the browser language; the EN / PL tag under the name switches it and remembers the choice. Formulas are the same in both.
 - **Themes:** Dark (default), Night (low blue), Light and Auto, plus a brightness slider.
 
 ## Run

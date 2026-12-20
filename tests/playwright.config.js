@@ -13,6 +13,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'report' }]],
   use: {
     channel: 'msedge',
+    locale: 'en-US',                 // the UI language follows the browser; tests read the English texts
     headless: true,
     viewport: { width: 1400, height: 900 },
     acceptDownloads: true,

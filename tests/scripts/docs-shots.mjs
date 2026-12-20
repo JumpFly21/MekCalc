@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const docs = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs');
 const b = await chromium.launch({ channel: 'msedge' });
-const p = await b.newPage({ viewport: { width: 1500, height: 900 } });
+const p = await b.newPage({ viewport: { width: 1500, height: 900 }, locale: 'pl-PL' });
 await p.addInitScript(() => localStorage.setItem('engcalc.prefs.v1', JSON.stringify({ theme: 'light', view: { v: 2, mode: 'free', zoom: 1 } })));
 p.on('pageerror', e => console.log('PAGEERROR', e.message));
 p.on('request', r => { if (/^http/.test(r.url())) console.log('REQUEST', r.url()); });

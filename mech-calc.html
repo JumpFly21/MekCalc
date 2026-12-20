@@ -95,6 +95,11 @@
     font: 13px var(--font); color: var(--bar-fg); background: var(--bar); border: 1px solid var(--accent); box-shadow: 0 3px 14px rgba(0,0,0,.3); }
   @media print { .toast { display: none !important; } }
   .brand .ver { font-weight: 500; font-size: 10.5px; color: var(--muted); margin-left: 2px; }
+  /* EN / PL: a small tag at the end of the status line, so it never widens the toolbar */
+  .brand { position: relative; }
+  .brand .status { box-sizing: border-box; padding-right: 24px; }
+  .bar .brand button.lang { position: absolute; right: 8px; bottom: 0; min-height: 0; height: 14px; padding: 0 3px; font-size: 9px;
+    font-weight: 700; line-height: 12px; letter-spacing: .3px; border-radius: 3px; color: var(--muted); }
   .grp { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; position: relative; }
   /* group caption above the buttons ("Insert", "Sheet" …) */
   .row > .grp[data-cap] {
@@ -509,7 +514,7 @@
 <body>
 <header class="bar" id="bar">
   <div class="row">
-    <div class="brand" title="MekCalc v1.6.1"><div><span>∑</span> MekCalc <small class="ver">v1.6</small></div><span id="status" class="status" aria-live="polite"></span></div>
+    <div class="brand" title="MekCalc v1.7.0"><div><span>∑</span> MekCalc <small class="ver">v1.7</small></div><span id="status" class="status" aria-live="polite"></span><button id="langBtn" class="lang" title="Language: English / Polski">EN</button></div>
     <div class="grp" data-cap="Edit">
       <button id="undo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
     </div>
@@ -709,7 +714,7 @@
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '1.6.1';
+const APP_VERSION = '1.7.0';
 // Clean copy of this page for "Save HTML" (taken before the app renders anything into it).
 const PRISTINE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML
   .replace(/^<html[^>]*>/, '<html lang="en" data-theme="dark">');
@@ -2227,7 +2232,7 @@ function uid() { return 'b' + Math.random().toString(36).slice(2, 10); }
 let sheet = { blocks: [] };
 let results = new Map();
 let undoStack = [];
-let prefs = { theme: 'dark', dim: 1, print: {}, palette: {} };
+let prefs = { theme: 'dark', dim: 1, print: {}, palette: {} };   // + lang: 'en' | 'pl'
 let lastEditedId = null;
 let saveTimer = null;
 
@@ -2289,6 +2294,7 @@ function loadPrefs() {
       print: p.print && typeof p.print === 'object' ? p.print : {},
       palette: p.palette && typeof p.palette === 'object' ? p.palette : {},
       snap: p.snap !== false,
+      ...(p.lang === 'pl' || p.lang === 'en' ? { lang: p.lang } : {}),
       // "v" marks prefs saved since 1 page / top to bottom became the standard view; older ones start from it once.
       view: p.view && typeof p.view === 'object' && p.view.v === 2
         ? { v: 2, mode: ['free', '1', '2'].includes(p.view.mode) ? p.view.mode : '1', zoom: +p.view.zoom || 1,
@@ -3747,20 +3753,24 @@ function nudgeSelected(ddx, ddy) {
 const Palette = (() => {
   // [label, insert template ("|" = cursor / wraps the selection), tooltip, css class]
   // '§Title' starts a sub-heading row inside a section.
-  // Order: what an engineering sheet needs most often first (definitions, Greek names, units, numbers, functions),
-  // specialised tools (tolerances, logic, matrices, plot) below; the last ones start folded.
+  // Order: what is clicked most while typing first (numbers, define, units, constants, functions), Greek letters
+  // lower (Ctrl+G and names do the same), then specialised tools; templates and plot / find (also on the toolbar) last.
   const U = (l, ins, tip) => [l, ins, tip || 'Unit ' + ins.slice(1), 'unit'];
   const SECTIONS = [
+    { id: 'arith', title: 'Numbers & operators', cols: 5, items: [
+      ['7', '7', '', 'num'], ['8', '8', '', 'num'], ['9', '9', '', 'num'], ['÷', '/', 'Divide'], ['(■)', '(|)', 'Parentheses'],
+      ['4', '4', '', 'num'], ['5', '5', '', 'num'], ['6', '6', '', 'num'], ['×', '*', 'Multiply'], ['xⁿ', '^', 'Power'],
+      ['1', '1', '', 'num'], ['2', '2', '', 'num'], ['3', '3', '', 'num'], ['−', ' - ', 'Subtract'], ['√', 'sqrt(|)', 'Square root'],
+      ['0', '0', '', 'num'], ['.', '.', 'Decimal point', 'num'], [';', '; ', 'Argument separator'], ['+', ' + ', 'Add'], ['ⁿ√', 'nthRoot(|, 3)', 'n-th root'],
+      ['π', 'π', 'pi'], ['e', 'e', 'Euler number e'], ['∞', '∞', 'Infinity'], ['i', 'i', 'Imaginary unit'], ['n!', '!', 'Factorial'],
+      ['×10ⁿ', '*10^', 'Times ten to the power'], ['%', '/100', 'Percent'], ['°', "'deg", 'Degrees'], ['mod', ' mod ', 'Modulo'], ['|■|', 'abs(|)', 'Absolute value'],
+    ] },
     { id: 'define', title: 'Define & show', cols: 3, items: [
       [':=', ' := ', 'Assign: name := value'], ['=', ' =', 'Show result'], ['f(x)', '(x) := |', 'Define a function: name(x) := …', 'fn'],
       ["'u", "'", "Unit: 15'kN"], ['→ unit', ' to ', 'Convert result to a unit: … to kN*m', 'fn'], ["= 'u", " = '", "Show result in a unit (= 'N*m)", 'fn'],
       ['x.□', '.', 'Subscript: t.1 → t₁'], ['if', 'if(|; a; b)', 'Condition: if(test; value if true; value if false)', 'fn'],
       ['solve', ' := solve(| = 0) =', 'Solve: a, b := solve(eq1; eq2) = (put the unknowns before :=)', 'fn'],
       ['✓ check', 'if(| <= ; "OK"; "NOK") =', 'Check: if(σ <= k; "OK"; "NOK") = shows OK in green or NOK in red', 'fn'],
-    ] },
-    { id: 'greek', title: 'Greek letters', cols: 6, items: [
-      ...'α β γ δ ε ζ η θ ϑ ι κ λ μ ν ξ π ρ σ τ υ φ χ ψ ω'.split(' ').map(c => [c, c, '']),
-      ...'Γ Δ Θ Λ Ξ Π Σ Υ Φ Ψ Ω'.split(' ').map(c => [c, c, '']),
     ] },
     { id: 'units', title: 'Units', cols: 4, items: [
       ['§Force · moment'], U('N', "'N"), U('kN', "'kN"), U('N·m', "'N*m"), U('kN·m', "'kN*m"),
@@ -3779,21 +3789,6 @@ const Palette = (() => {
       ['E cast iron', "100'GPa", 'Young’s modulus of grey cast iron (80–120 GPa)', 'unit'], ['E copper', "120'GPa", 'Young’s modulus of copper', 'unit'],
       ['ν steel', '0.3', 'Poisson’s ratio of steel', 'unit'],
     ] },
-    { id: 'tpl', title: 'Templates', cols: 2, items: [
-      ['Beam, central load', '@tpl:beam', 'Simply supported beam: moment, stress, deflection, checks', 'fn wide'],
-      ['Shaft in torsion', '@tpl:shaft', 'Torsional stress and angle of twist, check', 'fn wide'],
-      ['Bolt (thread)', '@tpl:bolt', 'Bolt in tension: stress in the core of the thread, minimum diameter', 'fn wide'],
-      ['Fillet weld', '@tpl:weld', 'Two fillet welds in shear', 'fn wide'],
-      ['Cross-sections', '@tpl:sections', 'Circle, tube, rectangle: A, I, W', 'fn wide'],
-    ] },
-    { id: 'arith', title: 'Numbers & operators', cols: 5, items: [
-      ['7', '7', '', 'num'], ['8', '8', '', 'num'], ['9', '9', '', 'num'], ['÷', '/', 'Divide'], ['(■)', '(|)', 'Parentheses'],
-      ['4', '4', '', 'num'], ['5', '5', '', 'num'], ['6', '6', '', 'num'], ['×', '*', 'Multiply'], ['xⁿ', '^', 'Power'],
-      ['1', '1', '', 'num'], ['2', '2', '', 'num'], ['3', '3', '', 'num'], ['−', ' - ', 'Subtract'], ['√', 'sqrt(|)', 'Square root'],
-      ['0', '0', '', 'num'], ['.', '.', 'Decimal point', 'num'], [';', '; ', 'Argument separator'], ['+', ' + ', 'Add'], ['ⁿ√', 'nthRoot(|, 3)', 'n-th root'],
-      ['π', 'π', 'pi'], ['e', 'e', 'Euler number e'], ['∞', '∞', 'Infinity'], ['i', 'i', 'Imaginary unit'], ['n!', '!', 'Factorial'],
-      ['×10ⁿ', '*10^', 'Times ten to the power'], ['%', '/100', 'Percent'], ['°', "'deg", 'Degrees'], ['mod', ' mod ', 'Modulo'], ['|■|', 'abs(|)', 'Absolute value'],
-    ] },
     { id: 'func', title: 'Functions', cols: 4, items: [
       ['§Trigonometry'],
       ['sin', 'sin(|)', 'Sine (use \'deg for degrees)', 'fn'], ['cos', 'cos(|)', 'Cosine', 'fn'],
@@ -3811,6 +3806,10 @@ const Palette = (() => {
       ['mean', 'mean(|)', 'Mean', 'fn'], ['A[i]', '[|]', 'Table element: A[k, 2] := …', 'fn'],
       ['Σₖ', 'sum(|, k, 1, n)', 'Range sum: sum(expression, k, from, to)', 'fn'],
       ['Πₖ', 'product(|, k, 1, n)', 'Range product: product(expression, k, from, to)', 'fn'],
+    ] },
+    { id: 'greek', title: 'Greek letters', cols: 6, items: [
+      ...'α β γ δ ε ζ η θ ϑ ι κ λ μ ν ξ π ρ σ τ υ φ χ ψ ω'.split(' ').map(c => [c, c, '']),
+      ...'Γ Δ Θ Λ Ξ Π Σ Υ Φ Ψ Ω'.split(' ').map(c => [c, c, '']),
     ] },
     { id: 'tol', title: 'Tolerances & fits', cols: 3, items: [
       ['±', ' ± ', "Odchyłka symetryczna: 100'mm ± 0.1"],
@@ -3831,6 +3830,13 @@ const Palette = (() => {
       ['a·b', 'dot(|, )', 'Dot product'], ['a×b', 'cross(|, )', 'Cross product'],
       ['‖v‖', 'norm(|)', 'Norm / length'], ['size', 'size(|)', 'Size', 'fn'], ['m:n', '1:|', 'Range m:n'],
       ['Σ', 'sum(|)', 'Sum of elements'], ['I', 'identity(|)', 'Identity matrix'],
+    ] },
+    { id: 'tpl', title: 'Templates', cols: 2, items: [
+      ['Beam, central load', '@tpl:beam', 'Simply supported beam: moment, stress, deflection, checks', 'fn wide'],
+      ['Shaft in torsion', '@tpl:shaft', 'Torsional stress and angle of twist, check', 'fn wide'],
+      ['Bolt (thread)', '@tpl:bolt', 'Bolt in tension: stress in the core of the thread, minimum diameter', 'fn wide'],
+      ['Fillet weld', '@tpl:weld', 'Two fillet welds in shear', 'fn wide'],
+      ['Cross-sections', '@tpl:sections', 'Circle, tube, rectangle: A, I, W', 'fn wide'],
     ] },
     { id: 'plot', title: 'Plot & find', cols: 2, items: [
       ['📈 x–y plot', '@plot', 'Insert a plot block below the last edited block', 'fn wide'],
@@ -4292,7 +4298,7 @@ function insertTemplate(key) {
   const x0 = col * g.pw + 40;
   let y = last && lastEl ? snap(last.y + lastEl.offsetHeight + 30) : 40, row = last ? row0 : 0;
   const made = rows.map(rw => (rw[0] === 'H' || rw[0] === 'T'
-    ? [{ id: uid(), type: rw[0] === 'H' ? 'heading' : 'text', x: x0, y: 0, src: rw[1] }]
+    ? [{ id: uid(), type: rw[0] === 'H' ? 'heading' : 'text', x: x0, y: 0, src: I18N.tr(rw[1]) }]
     : rw.map(src => ({ id: uid(), type: 'math', x: x0, y: 0, src }))));
   sheet.blocks.push(...made.flat());
   refresh();                                            // measure the blocks, then lay them out row by row
@@ -5019,7 +5025,7 @@ $('#new').addEventListener('click', () => {
 });
 $('#sample').addEventListener('click', () => {
   if (sheet.blocks.length && !confirm('Replace the current sheet with the sample? (Undo can bring it back.)')) return;
-  pushUndo(); sheet.blocks = sampleBlocks(); refresh(); wrap.scrollTo(0, 0);
+  pushUndo(); sheet.blocks = I18N.blocks(sampleBlocks()); refresh(); wrap.scrollTo(0, 0);
 });
 /**
  * Save a text file. In the desktop app (Tauri) a native Save dialog writes it to disk and
@@ -6090,6 +6096,427 @@ function selfTest() {
 }
 
 /* =====================================================================
+ * Language: English (the source) or Polish. Polish translates the interface as it is drawn: a
+ * MutationObserver rewrites known texts and tooltips (exact strings, and patterns for messages that
+ * carry names or numbers). Formulas, results and the user's own text are never touched.
+ * The choice is kept in prefs; switching reloads the page (the sheet is saved first).
+ * ===================================================================*/
+const I18N = (() => {
+  let lang = 'en';
+  try {
+    const p = JSON.parse(localStorage.getItem('engcalc.prefs.v1') || '{}');
+    lang = p.lang === 'pl' || p.lang === 'en' ? p.lang : (/^pl\b/i.test(navigator.language || '') ? 'pl' : 'en');
+  } catch (e) {}
+
+  const DIM = {
+    length: 'długość', time: 'czas', mass: 'masa', force: 'siła', 'pressure / stress': 'ciśnienie / naprężenie',
+    'energy / torque': 'energia / moment', power: 'moc', velocity: 'prędkość', acceleration: 'przyspieszenie',
+    area: 'pole powierzchni', 'volume / section modulus': 'objętość / wskaźnik wytrzymałości',
+    'second moment of area': 'moment bezwładności przekroju', angle: 'kąt', 'angular velocity': 'prędkość kątowa',
+    frequency: 'częstotliwość', data: 'dane', 'data rate': 'przepływność', temperature: 'temperatura',
+    'electric current': 'prąd', voltage: 'napięcie', density: 'gęstość', 'stiffness / line load': 'sztywność / obciążenie liniowe',
+    'torque per angle': 'moment na kąt', 'mass moment of inertia': 'masowy moment bezwładności',
+    dimensionless: 'bezwymiarowa', function: 'funkcja', 'system of equations': 'układ równań', number: 'liczba',
+  };
+  const dim = s => DIM[s] || s;
+
+  const T = {
+    // toolbar captions and buttons
+    'Edit': 'Edycja', 'Insert': 'Wstaw', 'Arrange': 'Układ', 'Sheet': 'Arkusz', 'Share': 'Udostępnij',
+    '𝑥 Math': '𝑥 Wzór', '¶ Text': '¶ Tekst', 'H Heading': 'H Nagł.', '📈 Plot': '📈 Wykres', '🔎 Find': '🔎 Szukaj',
+    '▢ Select': '▢ Wybór', '⇅ Tidy': '⇅ Ułóż', 'Snap': 'Magnes',
+    '＋ New': '＋ Nowy', '📂 Open': '📂 Otwórz', '💾 Save': '💾 Zapisz', 'Sample': 'Przykład',
+    '⤒ Export .sm': '⤒ Eksport', '⤓ Import .sm': '⤓ Import', '🖨 Print / PDF': '🖨 Drukuj', 'SMath Studio': 'SMath Studio',
+    'Results': 'Wyniki', 'dec': 'dz.', 'sci ≥': 'wykł. ≥', 'never': 'nigdy', 'trim 0': 'bez 0',
+    'Page': 'Strona', 'Portrait': 'Pionowo', 'Landscape': 'Poziomo', 'Order → then ↓': '→ potem ↓',
+    'Order ↓ then →': '↓ potem →', 'Order: custom…': 'Własna…', 'frames': 'ramki',
+    'View': 'Widok', 'Free': 'Wolny', '1 page': '1 strona', '2 pages': '2 strony', '⊞ Palette': '⊞ Paleta',
+    '◐ Dark': '◐ Ciemny', '☾ Night': '☾ Nocny', '☀ Light': '☀ Jasny', '◑ Auto': '◑ Auto',
+    'Saved': 'Zapisano', 'empty': 'pusta',
+    // toolbar tooltips
+    'Undo (Ctrl+Z)': 'Cofnij (Ctrl+Z)', 'Undo': 'Cofnij', 'Insert block type': 'Rodzaj wstawianego bloku',
+    'Math block: click on the grid and type, or double-click': 'Blok wzoru: kliknij w siatkę i pisz albo kliknij dwukrotnie',
+    'Text / comment block (or type " first in a new block)': 'Blok tekstu / komentarza (albo wpisz " na początku nowego bloku)',
+    'Section heading (or type # first in a new block)': 'Nagłówek sekcji (albo wpisz # na początku nowego bloku)',
+    'x–y plot block: double-click on the grid to place it': 'Wykres x–y: kliknij dwukrotnie w siatkę, żeby go wstawić',
+    'Find values: try ranges of inputs and list those whose results fit. Place it below the result':
+      'Szukaj wartości: sprawdza zakresy danych i pokazuje te, przy których wynik się mieści. Wstaw go pod wynikiem',
+    'Highlight mode: drag a box or click blocks to select them, then Delete. Shift+drag works any time.':
+      'Tryb zaznaczania: przeciągnij ramkę albo klikaj bloki, potem Delete. Shift + przeciągnięcie działa zawsze.',
+    'Arrange equations into neat rows and columns, keeping their order (highlighted blocks only, or the whole sheet)':
+      'Układa wzory w równe wiersze i kolumny, bez zmiany kolejności (zaznaczone bloki albo cały arkusz)',
+    'Snap blocks to neighbours while dragging (hold Alt to drag freely)': 'Przyciąganie do sąsiednich bloków przy przeciąganiu (Alt = swobodnie)',
+    'New empty sheet': 'Nowy pusty arkusz', 'Open a .json sheet': 'Otwórz arkusz .json', 'Save this sheet as .json': 'Zapisz arkusz jako .json',
+    'Load the shaft / beam sample sheet': 'Wczytaj przykładowy arkusz (wałek / belka)',
+    'Import an SMath Studio worksheet (.sm): equations, units, text, headings, plots and layout': 'Importuj arkusz SMath Studio (.sm): wzory, jednostki, tekst, nagłówki, wykresy i układ',
+    'Export this sheet as an SMath Studio worksheet (.sm)': 'Eksportuj arkusz do SMath Studio (.sm)',
+    'Share: save one HTML file with this sheet inside, or copy a link to it': 'Udostępnij: plik HTML z arkuszem w środku albo link do niego',
+    'Print or save as PDF (white report layout)': 'Drukuj albo zapisz PDF (biały układ raportu)',
+    'Result format': 'Format wyników', 'Decimal places': 'Miejsca po przecinku', 'Switch to scientific notation at this magnitude': 'Zapis wykładniczy od tej wielkości',
+    'Trim trailing zeros': 'Bez zer na końcu', 'Page layout': 'Układ strony', 'Paper size': 'Rozmiar papieru', 'Paper size of the page grid': 'Rozmiar papieru siatki stron',
+    'Orientation': 'Orientacja', 'Page order': 'Kolejność stron', 'Order in which pages are numbered and printed': 'Kolejność numerowania i drukowania stron',
+    'Show page boundaries on the sheet': 'Pokaż granice stron na arkuszu', 'Zoom and pages': 'Powiększenie i strony', 'Layout': 'Układ',
+    'Layout: free canvas, or pages like SMath (one page / two pages side by side, fitted to the window)': 'Układ: swobodny arkusz albo strony jak w SMath (jedna / dwie obok siebie, dopasowane do okna)',
+    'Zoom out (Ctrl+− or Ctrl+wheel)': 'Pomniejsz (Ctrl+− albo Ctrl+kółko)', 'Zoom out': 'Pomniejsz', 'Zoom': 'Powiększenie', 'Zoom (Ctrl+0 = 100 %)': 'Powiększenie (Ctrl+0 = 100 %)',
+    'Zoom in (Ctrl++ or Ctrl+wheel)': 'Powiększ (Ctrl++ albo Ctrl+kółko)', 'Zoom in': 'Powiększ',
+    'Fit side to side: pages fill the window width': 'Dopasuj do szerokości okna', 'Fit width': 'Dopasuj szerokość',
+    'Fit top to bottom: a whole page is visible, the wheel turns pages': 'Dopasuj do wysokości: widać całą stronę, kółko przewraca strony', 'Fit height': 'Dopasuj wysokość',
+    'Previous page (PgUp)': 'Poprzednia strona (PgUp)', 'Previous page': 'Poprzednia strona', 'Next page (PgDn)': 'Następna strona (PgDn)', 'Next page': 'Następna strona',
+    'Page in view / pages with content': 'Widoczna strona / strony z treścią',
+    'Show / hide the insert palette (operators, functions, units, Greek)': 'Pokaż / ukryj paletę (operatory, funkcje, jednostki, litery greckie)',
+    'Cycle theme: Dark → Night → Light → Auto (Ctrl+Shift+D)': 'Motyw: Ciemny → Nocny → Jasny → Auto (Ctrl+Shift+D)',
+    'Screen brightness for Dark / Night themes': 'Jasność ekranu w motywie Ciemnym i Nocnym', 'Brightness': 'Jasność',
+    'Syntax & shortcuts': 'Składnia i skróty', 'Language: English / Polski': 'Język: English / Polski',
+    // palette
+    'Numbers & operators': 'Liczby i operatory', 'Define & show': 'Definicje i wyniki', 'Units': 'Jednostki', 'Constants': 'Stałe',
+    'Functions': 'Funkcje', 'Greek letters': 'Litery greckie', 'Tolerances & fits': 'Tolerancje i pasowania', 'Compare & logic': 'Porównania i logika',
+    'Matrices': 'Macierze', 'Templates': 'Gotowe wzory', 'Plot & find': 'Wykres i szukanie',
+    'Force · moment': 'Siła · moment', 'Length · area': 'Długość · pole', 'Stress · pressure': 'Naprężenie · ciśnienie', 'Power · rotation': 'Moc · obroty',
+    'Angle · time': 'Kąt · czas', 'Mass · energy': 'Masa · energia', 'Trigonometry': 'Trygonometria', 'Exponent · log': 'Potęgi · logarytmy',
+    'Rounding': 'Zaokrąglanie', 'Min · max · sums': 'Min · max · sumy',
+    '✓ check': '✓ warunek', '→ unit': '→ jedn.',
+    'E steel': 'E stali', 'G steel': 'G stali', 'ρ steel': 'ρ stali', 'E alu': 'E alu', 'G alu': 'G alu', 'ρ alu': 'ρ alu',
+    'E cast iron': 'E żeliwa', 'E copper': 'E miedzi', 'ν steel': 'ν stali',
+    'Beam, central load': 'Belka, siła w środku', 'Shaft in torsion': 'Wał skręcany', 'Bolt (thread)': 'Śruba (gwint)',
+    'Fillet weld': 'Spoina pachwinowa', 'Cross-sections': 'Przekroje', '📈 x–y plot': '📈 Wykres x–y', '🔎 Find values': '🔎 Szukaj wartości',
+    'Assign: name := value': 'Nadaj wartość: nazwa := wartość', 'Show result': 'Pokaż wynik', 'Define a function: name(x) := …': 'Zdefiniuj funkcję: nazwa(x) := …',
+    "Unit: 15'kN": "Jednostka: 15'kN", 'Convert result to a unit: … to kN*m': 'Wynik w wybranej jednostce: … to kN*m', "Show result in a unit (= 'N*m)": "Pokaż wynik w jednostce (= 'N*m)",
+    'Subscript: t.1 → t₁': 'Indeks dolny: t.1 → t₁', 'Condition: if(test; value if true; value if false)': 'Warunek: if(test; gdy prawda; gdy fałsz)',
+    'Solve: a, b := solve(eq1; eq2) = (put the unknowns before :=)': 'Rozwiąż: a, b := solve(równ1; równ2) = (niewiadome przed :=)',
+    'Check: if(σ <= k; "OK"; "NOK") = shows OK in green or NOK in red': 'Warunek: if(σ <= k; "OK"; "NOK") = pokazuje OK na zielono albo NOK na czerwono',
+    'Standard gravity g = 9.80665 m/s²': 'Przyspieszenie ziemskie g = 9,80665 m/s²', 'Young’s modulus of steel': 'Moduł Younga stali', 'Shear modulus of steel': 'Moduł Kirchhoffa stali',
+    'Density of steel': 'Gęstość stali', 'Young’s modulus of aluminium': 'Moduł Younga aluminium', 'Shear modulus of aluminium': 'Moduł Kirchhoffa aluminium',
+    'Density of aluminium': 'Gęstość aluminium', 'Young’s modulus of grey cast iron (80–120 GPa)': 'Moduł Younga żeliwa szarego (80–120 GPa)',
+    'Young’s modulus of copper': 'Moduł Younga miedzi', 'Poisson’s ratio of steel': 'Liczba Poissona stali',
+    'Simply supported beam: moment, stress, deflection, checks': 'Belka swobodnie podparta: moment, naprężenie, ugięcie, warunki',
+    'Torsional stress and angle of twist, check': 'Naprężenie skręcające i kąt skręcenia, warunek',
+    'Bolt in tension: stress in the core of the thread, minimum diameter': 'Śruba rozciągana: naprężenie w rdzeniu gwintu, średnica minimalna',
+    'Two fillet welds in shear': 'Dwie spoiny pachwinowe ścinane', 'Circle, tube, rectangle: A, I, W': 'Koło, rura, prostokąt: A, I, W',
+    'Insert a plot block below the last edited block': 'Wstaw wykres pod ostatnio edytowanym blokiem',
+    'Try a range of input values and see which ones give the result you want': 'Sprawdź zakres danych i zobacz, które dają szukany wynik',
+    // templates (inserted text)
+    'Simply supported beam, central load': 'Belka swobodnie podparta, siła w środku', 'Bolt in tension (thread)': 'Śruba rozciągana (gwint)',
+    'Fillet weld in shear': 'Spoina pachwinowa ścinana', 'Circle': 'Koło', 'Tube': 'Rura',
+    'Rectangle b × h (bending about the axis parallel to b)': 'Prostokąt b × h (zginanie względem osi równoległej do b)',
+    'd.3 is the core diameter of the thread (M12: 9.853 mm)': 'd.3 to średnica rdzenia gwintu (M12: 9,853 mm)',
+    'Two fillet welds with throat a and length l.w each': 'Dwie spoiny o grubości a i długości l.w każda',
+    // sample sheet
+    'Shaft & Beam Check: bending, torsion, deflection': 'Sprawdzenie wałka: zginanie, skręcanie, ugięcie',
+    'Simply supported shaft of span L with a central load F, transmitting power P at speed n. Units are typed SMath-style with an apostrophe (15\'kN) or a space (15 kN). Blocks evaluate page by page, then top→bottom, left→right. Drag one to change the order. Click anywhere on the grid and type to add a block (or double-click).':
+      'Wałek podparty na rozpiętości L, obciążony w środku siłą F, przenosi moc P przy prędkości n. Jednostki wpisuje się jak w SMath: z apostrofem (15\'kN) albo spacją (15 kN). Bloki liczą się strona po stronie, z góry na dół i od lewej do prawej; przeciągnij blok, żeby zmienić kolejność. Kliknij w siatkę i pisz, żeby dodać blok (albo kliknij dwukrotnie).',
+    '1. Input data': '1. Dane', '2. Torsion': '2. Skręcanie', '3. Bending & combined stress': '3. Zginanie i naprężenie zastępcze',
+    'Safety factor against the allowable stress; S > 1.5 is fine for this case.': 'Współczynnik bezpieczeństwa względem naprężenia dopuszczalnego; tu wystarcza S > 1,5.',
+    '4. Mid-span deflection': '4. Ugięcie w środku rozpiętości', '5. Units, time & data': '5. Jednostki, czas i dane',
+    'Dimensional check: the next line adds a length to a time, so it is flagged in red.': 'Kontrola wymiarów: następny wiersz dodaje długość do czasu, więc jest zaznaczony na czerwono.',
+    '6. Bending moment along the shaft': '6. Moment gnący wzdłuż wałka',
+    // selection bar, helpers
+    '🗑 Delete': '🗑 Usuń', 'Select all': 'Zaznacz wszystko', 'Clear': 'Wyczyść', 'Done': 'Gotowe',
+    'Delete highlighted blocks (Delete key)': 'Usuń zaznaczone bloki (klawisz Delete)', 'Leave highlight mode (Esc)': 'Wyjdź z trybu zaznaczania (Esc)',
+    'Drag a box over blocks or click them': 'Przeciągnij ramkę nad blokami albo je klikaj', 'Selection': 'Zaznaczenie',
+    'Show the result in…': 'Pokaż wynik w…', '✎ Edit the formula': '✎ Edytuj wzór', 'Click to show it in another unit': 'Kliknij, żeby pokazać w innej jednostce',
+    'Fold / unfold this section': 'Zwiń / rozwiń sekcję', 'Delete block': 'Usuń blok',
+    // share and print dialogs
+    'Share this sheet': 'Udostępnij arkusz', 'Works offline (≈1.5 MB)': 'Działa bez internetu (≈1,5 MB)', 'Small (needs internet)': 'Mały (wymaga internetu)',
+    '🔗 Copy link': '🔗 Kopiuj link', 'Cancel': 'Anuluj', 'Close': 'Zamknij',
+    'An HTML file contains the app and this sheet. Open it in any browser; your edits there autosave. A link holds the sheet itself (nothing is uploaded) and opens it in the online version.':
+      'Plik HTML zawiera program i ten arkusz. Otwiera się w każdej przeglądarce, a zmiany zapisują się same. Link zawiera sam arkusz (nic nie jest wysyłane) i otwiera go w wersji online.',
+    'Includes mathjs, KaTeX and fonts (about 1.5 MB)': 'Zawiera mathjs, KaTeX i czcionki (około 1,5 MB)', 'Small file; needs internet the first time it opens': 'Mały plik; przy pierwszym otwarciu potrzebny internet',
+    'Copy a link that opens this sheet in the online version': 'Kopiuje link, który otwiera arkusz w wersji online',
+    'Print / Save as PDF': 'Drukuj / zapisz PDF', 'Title': 'Tytuł', '(uses the first heading)': '(pierwszy nagłówek)', 'Project': 'Projekt', 'Author': 'Autor',
+    'Left → right, then down (like reading)': 'Od lewej do prawej, potem w dół (jak przy czytaniu)', 'Top → bottom, then right (column by column)': 'Z góry na dół, potem w prawo (kolumnami)',
+    'Custom: arrange pages below': 'Własna: ułóż strony poniżej', 'Include empty pages between content': 'Drukuj puste strony między treścią',
+    'Header: title, project, author, date': 'Nagłówek: tytuł, projekt, autor, data', 'Page numbers in the footer': 'Numery stron w stopce',
+    'Blue units (off = all black)': 'Niebieskie jednostki (wyłączone = wszystko czarne)', 'Show error messages': 'Pokaż komunikaty o błędach', 'Print…': 'Drukuj…',
+    'Each page drawn on the sheet prints as one paper page, exactly as laid out (what you see is what you get). Blocks outlined in orange stick out of their page. For a PDF, choose “Save as PDF” as the printer.':
+      'Każda strona narysowana na arkuszu drukuje się jako jedna kartka, dokładnie tak jak jest ułożona. Bloki z pomarańczową ramką wystają poza swoją stronę. Żeby dostać PDF, wybierz drukarkę „Zapisz jako PDF”.',
+    // plot and find editors, blocks
+    'Variable': 'Zmienna', 'From': 'Od', 'To': 'Do', 'x unit': 'jednostka x', 'Size': 'Rozmiar', 'Small': 'Mały', 'Medium': 'Średni', 'Large': 'Duży', 'auto': 'auto',
+    'Try: one name per line, with the values to test': 'Sprawdzaj: jedna nazwa w wierszu, z wartościami do sprawdzenia',
+    'Want: results and their range, one per line': 'Szukaj: wyniki i ich zakres, jeden w wierszu',
+    'Show': 'Pokaż', 'Automatic': 'Automatycznie', 'Best fits': 'Najlepsze', 'Everything tried': 'Wszystkie sprawdzone', 'Rows': 'Wiersze',
+    '＋ Gear steels': '＋ Stale na koła', 'Add the common gear steels: σ.Hlim, σ.Flim and hardness change together': 'Dodaj typowe stale na koła zębate: σ.Hlim, σ.Flim i twardość zmieniają się razem',
+    'Use': 'Użyj', 'in use': 'w użyciu', 'Nothing to show yet': 'Na razie nic do pokazania', 'Find values': 'Szukaj wartości',
+    '📈 This plot can’t be drawn yet': '📈 Tego wykresu nie da się jeszcze narysować', '📈 Empty plot': '📈 Pusty wykres',
+    // messages
+    'Nothing to undo': 'Nie ma czego cofnąć', 'Undone': 'Cofnięto', 'Export cancelled': 'Anulowano eksport', 'Save cancelled': 'Anulowano zapis',
+    'Not saved (storage blocked)': 'Nie zapisano (przeglądarka blokuje zapis)', 'Opened the sheet from the link': 'Otwarto arkusz z linku',
+    'Template inserted (Ctrl+Z removes it)': 'Wstawiono gotowy wzór (Ctrl+Z go usuwa)', 'This page is full · Enter continues on the next page': 'Strona jest pełna · Enter przechodzi na następną',
+    'Building offline file…': 'Tworzę plik działający bez internetu…', 'Building file…': 'Tworzę plik…',
+    'Start a new empty sheet? (Undo can bring it back.)': 'Zacząć nowy pusty arkusz? (Cofnij go przywróci.)',
+    'Replace the current sheet with the sample? (Undo can bring it back.)': 'Zastąpić arkusz przykładem? (Cofnij go przywróci.)',
+    'Open the sheet from the link? It replaces the current sheet (Undo brings it back).': 'Otworzyć arkusz z linku? Zastąpi obecny (Cofnij go przywróci).',
+    'This link does not hold a readable sheet (it may have been cut off).': 'Ten link nie zawiera czytelnego arkusza (mógł zostać ucięty).',
+    'Units do not match': 'Jednostki się nie zgadzają', 'Empty expression': 'Puste wyrażenie', 'Missing expression after :=': 'Brak wyrażenia po :=',
+    'Empty part between two “=” signs': 'Pusta część między dwoma znakami „=”',
+    'if needs three parts: if(condition; value if true; value if false)': 'if potrzebuje trzech części: if(warunek; gdy prawda; gdy fałsz)',
+    'Add at least one curve to plot': 'Dodaj co najmniej jedną krzywą', 'At most 4 curves per plot. Split them into two plots.': 'Najwyżej 4 krzywe na wykresie. Podziel je na dwa wykresy.',
+    'An x unit is set but the range has no units': 'Podano jednostkę x, ale zakres nie ma jednostek', 'Both ends of the range need units (a bare 0 is fine)': 'Oba końce zakresu potrzebują jednostek (samo 0 wystarczy)',
+    'The x range must be two different finite values': 'Zakres x to dwie różne skończone wartości',
+    'Add at least one value to try, e.g. z.1 = 20..45': 'Dodaj co najmniej jedną wartość do sprawdzenia, np. z.1 = 20..45',
+    'Add a result to look at, e.g. ε.α = 1,3..1,5': 'Dodaj wynik do sprawdzenia, np. ε.α = 1,3..1,5', 'Each value can be listed only once': 'Każdą wartość można podać tylko raz',
+    'Showing everything works up to 2000 combinations. Choose “Best fits”': 'Wszystkie wyniki można pokazać do 2000 kombinacji. Wybierz „Najlepsze”',
+    'Only one “=” per line here. Assign with “:=” (or name = …), end with “=” to show the result, or end with = \'unit to show it in that unit. A chain like K = K.1*K.2 = 1.3 also works.':
+      'Tu tylko jeden znak „=” w wierszu. Wartość nadaj przez „:=” (albo nazwa = …), „=” na końcu pokazuje wynik, a = \'jednostka pokazuje go w tej jednostce. Działa też łańcuch K = K.1*K.2 = 1.3.',
+    'Could not load mathjs / KaTeX from the CDN. Check the internet connection and reload.': 'Nie udało się wczytać mathjs / KaTeX. Sprawdź internet i odśwież stronę.',
+    "Crosses a page edge: the overhang is cut off when printed. Drag it fully onto one page.": "Wystaje poza stronę: przy druku nadmiar zostanie ucięty. Przeciągnij blok w całości na jedną stronę.",
+    "Divide": "Dzielenie",
+    "Parentheses": "Nawiasy",
+    "Multiply": "Mnożenie",
+    "Power": "Potęga",
+    "Subtract": "Odejmowanie",
+    "Square root": "Pierwiastek kwadratowy",
+    "Decimal point": "Przecinek dziesiętny",
+    "Argument separator": "Separator argumentów",
+    "Add": "Dodawanie",
+    "n-th root": "Pierwiastek n-tego stopnia",
+    "Euler number e": "Liczba Eulera e",
+    "Infinity": "Nieskończoność",
+    "Imaginary unit": "Jednostka urojona",
+    "Factorial": "Silnia",
+    "Times ten to the power": "Razy dziesięć do potęgi",
+    "Percent": "Procent",
+    "Degrees": "Stopnie",
+    "Modulo": "Reszta z dzielenia",
+    "Absolute value": "Wartość bezwzględna",
+    "Sine (use 'deg for degrees)": "Sinus (stopnie: 'deg)",
+    "Cosine": "Cosinus",
+    "Tangent": "Tangens",
+    "Cotangent": "Cotangens",
+    "Arc sine": "Arcus sinus",
+    "Arc cosine": "Arcus cosinus",
+    "Arc tangent": "Arcus tangens",
+    "Natural logarithm": "Logarytm naturalny",
+    "Base-10 logarithm": "Logarytm dziesiętny",
+    "e to the power": "e do potęgi",
+    "Sign": "Znak",
+    "Round to n decimals": "Zaokrąglij do n miejsc",
+    "Round down": "Zaokrąglij w dół",
+    "Round up": "Zaokrąglij w górę",
+    "Minimum": "Minimum",
+    "Maximum": "Maksimum",
+    "Mean": "Średnia",
+    "Table element: A[k, 2] := …": "Element tablicy: A[k, 2] := …",
+    "Range sum: sum(expression, k, from, to)": "Suma: sum(wyrażenie, k, od, do)",
+    "Range product: product(expression, k, from, to)": "Iloczyn: product(wyrażenie, k, od, do)",
+    "Equal": "Równe",
+    "Not equal": "Różne",
+    "Less than": "Mniejsze",
+    "Greater than": "Większe",
+    "Less or equal": "Mniejsze lub równe",
+    "Greater or equal": "Większe lub równe",
+    "And": "I",
+    "Or": "Lub",
+    "Not": "Nie",
+    "Exclusive or": "Albo (XOR)",
+    "Matrix / vector": "Macierz / wektor",
+    "2×2 matrix": "Macierz 2×2",
+    "3×3 matrix": "Macierz 3×3",
+    "Column vector": "Wektor kolumnowy",
+    "Row vector": "Wektor wierszowy",
+    "Determinant": "Wyznacznik",
+    "Inverse": "Odwrotność",
+    "Transpose": "Transpozycja",
+    "Dot product": "Iloczyn skalarny",
+    "Cross product": "Iloczyn wektorowy",
+    "Norm / length": "Norma / długość",
+    "Range m:n": "Zakres m:n",
+    "Sum of elements": "Suma elementów",
+    "Identity matrix": "Macierz jednostkowa",
+  };
+
+  // [pattern, replacement]: messages with names, numbers or units in them
+  const P = [
+    [/^Saved · (.+)$/, 'Zapisano · $1'],
+    [/^Page (\d+)$/, 'Strona $1'],
+    [/^Unit (\S+)$/, 'Jednostka $1'],
+    [/^(\d+) selected$/, 'Zaznaczono: $1'],
+    [/^(\d+) blocks? folded$/, 'zwinięto: $1'],
+    [/^Units · Tab inserts · ↑↓ choose · Esc closes$/, 'Jednostki · Tab wstawia · ↑↓ wybór · Esc zamyka'],
+    [/^Convert to… · Tab inserts · ↑↓ choose · Esc closes$/, 'Zamień na… · Tab wstawia · ↑↓ wybór · Esc zamyka'],
+    [/^Defined above · Tab inserts · ↑↓ choose · Esc closes$/, 'Zdefiniowane wyżej · Tab wstawia · ↑↓ wybór · Esc zamyka'],
+    [/^Curves y\((.*)\): one per line, max 4, optional “to unit”$/, 'Krzywe y($1): jedna w wierszu, najwyżej 4, opcjonalnie „to jednostka”'],
+    [/^(.+) of (.+) fit$/, '$1 z $2 spełnia'],
+    [/^(.+) tried$/, 'sprawdzono $1'],
+    [/^Searching… (\d+)% · (.+) fit so far$/, 'Szukam… $1% · na razie spełnia: $2'],
+    [/^ · closest:$/, ' · najbliżej:'],
+    [/^ⓘ (.+) has no effect on these results$/, 'ⓘ $1 nie wpływa na te wyniki'],
+    [/^Theme: (.+)$/, 'Motyw: $1'],
+    [/^Deleted (\d+) blocks? · Ctrl\+Z to undo$/, 'Usunięto bloki: $1 · Ctrl+Z cofa'],
+    [/^Tidied (\d+) blocks? · Ctrl\+Z to undo$/, 'Ułożono bloki: $1 · Ctrl+Z cofa'],
+    [/^Set (.+) · Ctrl\+Z to undo · a text on the sheet still says (.+)$/, 'Wpisano $1 · Ctrl+Z cofa · tekst na arkuszu nadal mówi $2'],
+    [/^Set (.+) · Ctrl\+Z to undo$/, 'Wpisano $1 · Ctrl+Z cofa'],
+    [/^Shown in (.+) \(Ctrl\+Z undoes\)$/, 'Pokazano w $1 (Ctrl+Z cofa)'],
+    [/^Imported (.+)$/, 'Zaimportowano $1'],
+    [/^Exported (.+)$/, 'Wyeksportowano $1'],
+    [/^Saved (.+) \((.+) MB, works offline\)$/, 'Zapisano $1 ($2 MB, działa bez internetu)'],
+    [/^Saved (.+) \((.+) MB\)$/, 'Zapisano $1 ($2 MB)'],
+    [/^Link copied \((\d+) characters\)\. It opens this sheet in the online version\.(.*)$/, (m, n, rest) => `Skopiowano link (${n} znaków). Otwiera ten arkusz w wersji online.${rest ? ' Jest długi: niektóre komunikatory ucinają długie linki, więc duży arkusz lepiej wysłać jako plik HTML.' : ''}`],
+    [/^Copy this link:(.*)$/, 'Skopiuj ten link:'],
+    [/^Could not make the link: (.+)$/, 'Nie udało się zrobić linku: $1'],
+    [/^Could not save the file: (.+)$/, 'Nie udało się zapisać pliku: $1'],
+    [/^Import failed: (.+)$/, 'Import nie powiódł się: $1'],
+    [/^SMath import failed: (.+)$/, 'Import z SMath nie powiódł się: $1'],
+    [/^SMath export failed: (.+)$/, 'Eksport do SMath nie powiódł się: $1'],
+    [/^Replace the current sheet with "(.+)"\? \(Undo can bring it back\.\)$/, 'Zastąpić arkusz plikiem „$1”? (Cofnij go przywróci.)'],
+    [/^\[(.+)\]$/, (m, d) => `[${dim(d)}]`],
+    // errors and notes on blocks
+    [/^Undefined variable (.+): define it earlier on the sheet \(above \/ to the left, or on an earlier page\)$/, 'Niezdefiniowana zmienna $1: zdefiniuj ją wcześniej (wyżej, na lewo albo na wcześniejszej stronie)'],
+    [/^Undefined variable (.+): it is not defined anywhere on the sheet$/, 'Niezdefiniowana zmienna $1: nie ma jej nigdzie w arkuszu'],
+    [/^Undefined variable (.+)$/, 'Niezdefiniowana zmienna $1'],
+    [/^Undefined function (.+)$/, 'Nieznana funkcja $1'],
+    [/^Unit mismatch in “(.+)”: (.+) \[(.+)\] vs (.+) \[(.+)\]$/, (m, op, a, da, b, db) => `Niezgodne jednostki w „${op}”: ${a} [${dim(da)}] i ${b} [${dim(db)}]`],
+    [/^Unit mismatch(.*)$/, 'Niezgodne jednostki$1'],
+    [/^Syntax error: (.+)$/, 'Błąd składni: $1'],
+    [/^Unknown unit (.+)$/, 'Nieznana jednostka $1'],
+    [/^Shown as a formula: (.+) is not defined, so it isn't evaluated \(as in SMath\)\.$/, 'Pokazane jako wzór: $1 nie jest zdefiniowane, więc nie jest liczone (jak w SMath).'],
+    [/^Waits for (.+), which is defined further on: evaluated as soon as it exists \(as in SMath\)\.$/, 'Czeka na $1, zdefiniowane dalej: policzy się, gdy tylko się pojawi (jak w SMath).'],
+    [/^Empirical formula: units (.+) dropped, result is a plain number$/, 'Wzór empiryczny: jednostki $1 pominięte, wynik jest samą liczbą'],
+    [/^(.+) is not defined (on this sheet|above this block)$/, (m, a, w) => `${a} nie jest zdefiniowane ${w === 'on this sheet' ? 'w arkuszu' : 'nad tym blokiem'}`],
+    [/^(.+) combinations is too many \(max (.+)\)\. Use fewer values or larger steps$/, '$1 kombinacji to za dużo (najwyżej $2). Podaj mniej wartości albo większy krok'],
+    [/^(.+): (\d+) values is too many\. Use a larger step$/, '$1: $2 wartości to za dużo. Podaj większy krok'],
+    [/^(.+): no values to try$/, '$1: brak wartości do sprawdzenia'],
+    [/^(.+): the step must not be 0$/, '$1: krok nie może być zerem'],
+    [/^(.+): “(.+)” must be a number$/, '$1: „$2” musi być liczbą'],
+    [/^Invalid variable name “(.+)”$/, 'Niepoprawna nazwa zmiennej „$1”'],
+    [/^Missing (.+)$/, 'Brak: $1'],
+    [/^“(.+)”: a curve is an expression, not an assignment$/, '„$1”: krzywa to wyrażenie, a nie przypisanie'],
+    [/^“(.+)”: first name the values that belong together, e\.g\. (.+)$/, '„$1”: najpierw nazwij wartości, które idą razem, np. $2'],
+    [/^“(.+)”: give a range \(x = 1\.\.2\) or a limit \(x >= 1\)$/, '„$1”: podaj zakres (x = 1..2) albo granicę (x >= 1)'],
+    [/^“(.+)”: needs (\d+) values \((.+)\)$/, '„$1”: potrzeba $2 wartości ($3)'],
+    [/^“(.+)”: use a name or an expression$/, '„$1”: podaj nazwę albo wyrażenie'],
+    [/^“(.+)”: write name = values, e\.g\. (.+)$/, '„$1”: napisz nazwa = wartości, np. $2'],
+    [/^“(.+)”: (.+) has no unit, but the limit has one$/, '„$1”: $2 nie ma jednostki, a granica ma'],
+    [/^“(.+)”: give the limit a unit, e\.g\. (.+)$/, '„$1”: podaj granicę z jednostką, np. $2'],
+    [/^“(.+)”: the limit has a different kind of unit$/, '„$1”: granica ma inny rodzaj jednostki'],
+    [/^“(.+)”: the limit is not a number$/, '„$1”: granica nie jest liczbą'],
+    [/^(.+): add a line for each choice, e\.g\. (.+)$/, '$1: dodaj wiersz dla każdej możliwości, np. $2'],
+    [/^Range start: (.+)$/, (m, e) => 'Początek zakresu: ' + tr(e)],
+    [/^Range end: (.+)$/, (m, e) => 'Koniec zakresu: ' + tr(e)],
+  ];
+
+  /** Polish for one English text (the same text when there is none). Leading ⚠ / ⓘ and spaces are kept. */
+  function tr(s) {
+    if (lang !== 'pl' || !s) return s;
+    const m = /^(\s*(?:⚠\s|ⓘ\s)?)([\s\S]*?)(\s*)$/.exec(s);
+    const core = m[2].replace(/\s+/g, ' ');
+    if (!core || !/[A-Za-z]/.test(core)) return s;
+    if (T[core] !== undefined) return m[1] + T[core] + m[3];
+    for (const [re, to] of P) if (re.test(core)) return m[1] + core.replace(re, to) + m[3];
+    return s;
+  }
+
+  const SKIP = '.katex, .blk.text .view, .blk.heading .view, textarea, script, style, code, .raw, #printView .view, .uh-it b, .uc-it b';
+  function textNode(n) {
+    const p = n.parentElement;
+    if (!p || (p.closest(SKIP) && !p.closest('.fold-n')) || (p.closest('.find td') && !p.closest('button'))) return;
+    const t = tr(n.nodeValue);
+    if (t !== n.nodeValue) n.nodeValue = t;
+  }
+  function attrs(el) {
+    for (const a of ['title', 'placeholder', 'aria-label', 'data-cap']) {
+      const v = el.getAttribute(a);
+      if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); }
+    }
+  }
+  function hint(el) {
+    if (el.dataset.pl) return;
+    el.dataset.pl = '1';
+    el.innerHTML = el.closest('.find-ed')
+      ? 'Wartości: <code>20..45</code>, <code>0,2..0,6 step 0,1</code>, <code>160; 180; 200\'mm</code> albo wzór, np. <code>round(z.1*u)</code>. ' +
+        'Granice: <code>x = 1..2</code>, <code>x >= 1</code>. Wartości, które idą razem: <code>materiał: σ.Hlim; HB</code>, a potem po jednym wierszu, ' +
+        '<code>C45: 590; 185</code>. Ctrl+Enter = Gotowe · Esc = anuluj.'
+      : 'Używaj zmiennych i funkcji zdefiniowanych wyżej, np. <code>M.g(x) to kN*m</code>, albo wielkości z arkusza jako x (np. <code>b</code>): ' +
+        'wtedy wzory pod jej definicją przeliczają się dla każdego punktu. Zakres może mieć jednostki (<code>0\'m</code> do <code>L</code>). Ctrl+Enter = Gotowe · Esc = anuluj.';
+  }
+  function walk(root) {
+    if (root.nodeType === 3) { textNode(root); return; }
+    if (root.nodeType !== 1) return;
+    if (root.matches && root.matches(SKIP) && !root.matches('.fold-n')) return;
+    if (root.classList && root.classList.contains('pe-hint')) { hint(root); return; }
+    attrs(root);
+    root.querySelectorAll('[title], [placeholder], [aria-label], [data-cap]').forEach(attrs);
+    root.querySelectorAll('.pe-hint').forEach(hint);
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) textNode(n);
+  }
+
+  function start() {
+    document.documentElement.lang = lang;
+    const btn = document.getElementById('langBtn');
+    if (btn) {
+      btn.textContent = lang === 'pl' ? 'PL' : 'EN';
+      btn.addEventListener('click', () => {
+        if (editing) commitEdit();
+        saveNow();
+        prefs.lang = lang === 'pl' ? 'en' : 'pl';
+        savePrefs();
+        location.reload();
+      });
+    }
+    if (lang !== 'pl') return;
+    const help = document.getElementById('help');
+    if (help) help.innerHTML = HELP_PL();
+    const wa = window.alert.bind(window), wc = window.confirm.bind(window), wp = window.prompt.bind(window);
+    window.alert = m => wa(tr(String(m)));
+    window.confirm = m => wc(tr(String(m)));
+    window.prompt = (m, d) => wp(tr(String(m)), d);
+    walk(document.body);
+    new MutationObserver(list => {
+      for (const r of list) {
+        if (r.type === 'characterData') textNode(r.target);
+        else if (r.type === 'attributes') attrs(r.target);
+        else r.addedNodes.forEach(walk);
+      }
+    }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label'] });
+  }
+
+  const HELP_PL = () => `<h2>MekCalc ${APP_VERSION}: składnia i skróty</h2>
+  <table>
+    <tr><td>F := 15'kN</td><td>Nadanie wartości (wpisanie <b>:</b> wstawia <b>:=</b>). <code>F = 15'kN</code> też nadaje wartość.</td></tr>
+    <tr><td>A(d) := pi*d^2/4</td><td>Własna funkcja</td></tr>
+    <tr><td>x =</td><td><b>=</b> na końcu pokazuje wynik</td></tr>
+    <tr><td>15'kN · 15 kN</td><td>Jednostki: apostrof jak w SMath albo spacja. <code>9.81'm/s^2</code></td></tr>
+    <tr><td>1'min 14's</td><td>Wielkość złożona → 74 s (<code>min</code> to minuta, chyba że to <code>min(…)</code>)</td></tr>
+    <tr><td>M/W to MPa =</td><td>Wynik w wybranej jednostce (<code>to</code> albo <code>in</code>). Można też kliknąć wynik i wybrać jednostkę z listy</td></tr>
+    <tr><td>t.1 · sigma.max</td><td>Indeks po kropce → t₁, σ<sub>max</sub>; nazwy greckie rysują się jako litery</td></tr>
+    <tr><td>Ctrl+G</td><td>Zamienia literę przed kursorem na grecką i z powrotem: s → σ, t → τ, a → α, w → ω, f → φ, q → θ, D → Δ (jak w Mathcadzie)</td></tr>
+    <tr><td>7,5 · min(a; b)</td><td>Przecinek dziesiętny działa; argumenty oddzielaj średnikiem <code>;</code> (albo przecinkiem ze spacją)</td></tr>
+    <tr><td>" / #</td><td>Wpisane na początku nowego bloku → blok tekstu / nagłówek</td></tr>
+    <tr><td>Kliknięcie · dwuklik</td><td>Kliknięcie w pustą siatkę stawia znacznik; zacznij pisać (albo naciśnij Enter), żeby otworzyć blok. Dwuklik otwiera go od razu</td></tr>
+    <tr><td>Enter</td><td>Zatwierdza i otwiera nowy blok niżej (Shift+Enter = nowy wiersz w tekście)</td></tr>
+    <tr><td>Tab · Shift+Tab</td><td>Następny / poprzedni blok w wierszu; na końcu wiersza Tab otwiera blok obok albo przechodzi niżej. Zostaje na bieżącej stronie</td></tr>
+    <tr><td>Esc · Ctrl+Del</td><td>Anuluj edycję · usuń blok</td></tr>
+    <tr><td>Przeciąganie</td><td>Przesuwa blok. Kolejność liczenia jest taka jak druku: strona po stronie, potem z góry na dół i od lewej do prawej. Magnes przyciąga do sąsiadów (Alt = swobodnie), Ułóż wyrównuje wiersze i kolumny</td></tr>
+    <tr><td>Ctrl+Z · Ctrl+S</td><td>Cofnij · zapisz teraz (zapis automatyczny jest zawsze włączony)</td></tr>
+    <tr><td>' · 5 k · to</td><td>Pojawia się lista jednostek: Tab wstawia, ↑↓ wybór (potem Enter), Esc zamyka. Po <code>to</code> są tylko jednostki pasujące (✓). Ctrl+Spacja otwiera ją wszędzie</td></tr>
+    <tr><td>Nazwy</td><td>Przy pisaniu wzoru program podpowiada nazwy zdefiniowane wyżej (Tab wstawia)</td></tr>
+    <tr><td>Strony</td><td>Przerywane linie dzielą arkusz na kartki (pasek: rozmiar, orientacja, kolejność). Każda strona drukuje się tak, jak jest ułożona; pomarańczowa ramka = blok wystaje poza stronę</td></tr>
+    <tr><td>▢ Zaznacz · Shift+przeciąganie</td><td>Zaznaczanie ramką albo Ctrl/Shift+klik. Delete usuwa zaznaczone, przeciąganie przesuwa grupę, strzałki przesuwają (Shift ×5, Alt 1 px). Ctrl+A zaznacza wszystko</td></tr>
+    <tr><td>Poruszanie się</td><td>Ctrl+kółko albo Ctrl +/− powiększa (Ctrl+0 = 100 %), środkowy przycisk albo Spacja+przeciąganie przesuwa widok, PgUp/PgDn zmienia stronę, Ctrl+Home / Ctrl+End = początek / koniec</td></tr>
+    <tr><td>⊞ Paleta</td><td>Wstawia liczby, operatory, jednostki, stałe (g, E, G, ρ), funkcje i litery greckie w miejscu kursora. <b>Gotowe wzory</b>: belka, wał, śruba, spoina, przekroje</td></tr>
+    <tr><td>✓ warunek</td><td><code>if(σ.g &lt;= k.g; "OK"; "NOK") =</code> pokazuje OK na zielono albo NOK na czerwono (porównanie <code>σ.g &lt;= k.g =</code> też)</td></tr>
+    <tr><td>▾ przy nagłówku</td><td>Zwija sekcję do następnego nagłówka. Zwinięte bloki dalej się liczą i drukują</td></tr>
+    <tr><td>📈 Wykres</td><td>Krzywe używają zmiennych i funkcji zdefiniowanych wyżej, mogą kończyć się „to jednostka”; zakres może mieć jednostki. Gdy x to wielkość z arkusza (np. <code>b</code>), wzory pod jej definicją przeliczają się dla każdego punktu</td></tr>
+    <tr><td>🔎 Szukaj</td><td>Wstaw pod wynikiem, żeby znaleźć dane, przy których wynik się mieści. Sprawdzaj: <code>z.1 = 20..45</code>, <code>m.n = 2; 2,5; 3'mm</code>. Szukaj: <code>ε.α = 1,3..1,5</code>, <code>S.H &gt;= 1</code>. Wartości razem: <code>materiał: σ.Hlim; σ.Flim; HB</code>, potem <code>C45: 590; 200; 185</code> w każdym wierszu. „Użyj” wpisuje wiersz do arkusza</td></tr>
+    <tr><td>Wzory empiryczne</td><td>Gdy wynik ma ułamkowe potęgi jednostek (np. ∛MPa), wzór jest traktowany jako empiryczny: dostajesz samą liczbę i szarą uwagę. Jednostkę nadasz przez = 'jednostka na końcu</td></tr>
+    <tr><td>a, b := solve(…) =</td><td>Układ równań: <code>R.A, R.B := solve(R.A + R.B = P; R.A*a = R.B*b) =</code></td></tr>
+    <tr><td>sum(e, k, 1, n)</td><td>Suma po zakresie (i <code>product</code>), jak w SMath; jednostki zostają</td></tr>
+    <tr><td>A[k, 2] := …</td><td>Jeden element tablicy (numeracja od 1, tablica rośnie sama)</td></tr>
+    <tr><td>L := 100'mm ± 0.1</td><td>Odchyłki: <code>±</code>, <code>odch(50'mm, +0.025, -0.010)</code>, pola ISO 286 <code>50'mm H7</code>, pasowania <code>fit(50'mm, "H7/g6")</code> → luz min…max (metoda najgorszego przypadku)</td></tr>
+    <tr><td>SMath</td><td>Import i eksport plików .sm: wzory, jednostki, tekst, nagłówki, wykresy. Programy (pętle) i całki są pomijane albo oznaczane</td></tr>
+    <tr><td>🌐 HTML · link</td><td>Plik HTML z programem i arkuszem w środku („Działa bez internetu” pakuje też biblioteki). „Kopiuj link” zapisuje cały arkusz w linku do wersji online (nic nie jest wysyłane)</td></tr>
+    <tr><td>Ctrl+P</td><td>Drukowanie / PDF: kolejność stron, nagłówek, numery stron</td></tr>
+    <tr><td>Ctrl+Shift+D</td><td>Motyw: Ciemny / Nocny / Jasny / Auto</td></tr>
+  </table>
+  <p style="margin:8px 0 0;font-size:13px;opacity:.8">Przy edycji podgląd pod polem pokazuje wynik i jego wielkość fizyczną. Przycisk EN/PL zmienia język.</p>
+  <form method="dialog"><button>Zamknij</button></form>`;
+
+  /** Text and heading blocks of a built-in sheet (the sample, a template) in the chosen language. */
+  const blocks = list => lang === 'pl' ? list.map(b => (b.type === 'text' || b.type === 'heading') ? { ...b, src: tr(b.src) } : b) : list;
+  return { tr, start, blocks, get lang() { return lang; } };
+})();
+
+/* =====================================================================
  * Boot
  * ===================================================================*/
 Units.setup();
@@ -6097,6 +6524,7 @@ prefs = loadPrefs();
 applyTheme();
 Palette.init();
 View.init();
+I18N.start();
 $('#snapChk').checked = prefs.snap !== false;
 const saved = loadSaved();
 let embeddedSheet = null;
@@ -6104,13 +6532,13 @@ try { if (embeddedDoc) embeddedSheet = validateSheet(embeddedDoc); } catch (e) {
 if (embeddedSheet && (!saved || !saved.blocks.length || saved.savedAt < (+embeddedDoc.savedAt || 0))) {
   settings = embeddedSheet.settings; sheet.blocks = embeddedSheet.blocks;     // the sheet stored in this HTML file
 } else if (saved && saved.blocks.length) { settings = saved.settings; sheet.blocks = saved.blocks; }
-else sheet.blocks = sampleBlocks();
+else sheet.blocks = I18N.blocks(sampleBlocks());
 syncSettingsUI();
 refresh();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeCanvas);
 ShareLink.openFromHash();
 
-window.EngCalc = { APP_VERSION, pristineHtml: () => PRISTINE_HTML, Pre, Engine, Tex, Plot, Find, tidy, SMathImport, SMathExport, SaveHTML, ShareLink, UnitConv, insertTemplate, selfTest, get sheet() { return sheet; }, get results() { return results; } };
+window.EngCalc = { APP_VERSION, I18N, pristineHtml: () => PRISTINE_HTML, Pre, Engine, Tex, Plot, Find, tidy, SMathImport, SMathExport, SaveHTML, ShareLink, UnitConv, insertTemplate, selfTest, get sheet() { return sheet; }, get results() { return results; } };
 })();
 </script>
 </body>

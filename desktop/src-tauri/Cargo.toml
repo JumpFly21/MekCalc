@@ -1,6 +1,6 @@
 [package]
 name = "engcalc"
-version = "1.6.1"
+version = "1.7.0"
 description = "MekCalc - mechanical engineering calculator (SMath/Mathcad style)"
 license = "MIT"
 edition = "2021"

@@ -188,9 +188,9 @@ test.describe('Navigation', () => {
     }
   });
 
-  test('Greek letters sit near the top of the palette', async ({ app }) => {
+  test('palette order: most clicked first, Greek letters lower, templates and plot / find last', async ({ app }) => {
     const ids = await app.page.locator('.pal-sec').evaluateAll(e => e.map(x => x.dataset.sec));
-    expect(ids.slice(0, 3)).toEqual(['define', 'greek', 'units']);
+    expect(ids).toEqual(['arith', 'define', 'units', 'const', 'func', 'greek', 'tol', 'bool', 'matrix', 'tpl', 'plot']);
   });
 
   for (const [name, old] of [['first start', null], ['prefs from an older version', { theme: 'light', view: { mode: 'free', zoom: 1.5 } }]]) {
