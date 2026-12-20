@@ -506,12 +506,12 @@
     .pv-noerr .blk.has-err { border-color: transparent !important; }
   }
 </style>
-<script type="application/json" id="engcalc-embedded">{"app":"EngCalc","version":"1.6.0","settings":{"decimals":4,"sci":10000000000,"trim":true,"paper":"A4","orient":"portrait","pageOrder":"across","customOrder":[],"showPages":true},"blocks":[{"type":"heading","x":20,"y":20,"src":"Przykład: wałek obciążony siłą"},{"type":"text","x":20,"y":80,"src":"Dane: siła, odległości od podpór, naprężenie dopuszczalne na zginanie"},{"type":"math","x":20,"y":120,"src":"F := 6'kN"},{"type":"math","x":130,"y":120,"src":"a := 200'mm"},{"type":"math","x":260,"y":120,"src":"b := 300'mm"},{"type":"math","x":390,"y":120,"src":"k.g := 90'MPa"},{"type":"heading","x":20,"y":160,"src":"Reakcje podpór"},{"type":"math","x":20,"y":220,"src":"R.A, R.B := solve(R.A + R.B = F; R.A*a = R.B*b) ="},{"type":"heading","x":20,"y":300,"src":"Moment gnący"},{"type":"math","x":20,"y":360,"src":"M.g(x) := (x \u003c= a ? R.A*x : R.A*x - F*(x - a))"},{"type":"plot","x":20,"y":440,"src":"{\"y\": [\"M.g(x) to N*m\"], \"x\": \"x\", \"from\": \"0'mm\", \"to\": \"a + b\", \"auto\": false, \"xunit\": \"mm\", \"size\": \"M\", \"n\": 200}"},{"type":"math","x":20,"y":750,"src":"M.max := M.g(a) to N*m ="},{"type":"heading","x":20,"y":790,"src":"Średnica wałka"},{"type":"math","x":20,"y":850,"src":"d.min := nthRoot(32*M.max/(π*k.g); 3) to mm ="},{"type":"text","x":20,"y":1020,"src":"Przyjęta średnica i naprężenie"},{"type":"math","x":20,"y":1060,"src":"d := 45'mm"},{"type":"math","x":140,"y":1060,"src":"σ.g := 32*M.max/(π*d^3) to MPa ="},{"type":"text","x":20,"y":1110,"src":"Zapas względem naprężenia dopuszczalnego (powinien być co najmniej 1)"},{"type":"math","x":20,"y":1150,"src":"X := k.g/σ.g ="},{"type":"text","x":20,"y":1200,"src":"Dobór średnicy: które wymiary spełniają warunek"},{"type":"find","x":20,"y":1240,"src":"{\"vary\": [\"d = 35..60 step 5'mm\"], \"want\": [\"σ.g \u003c= 90'MPa\"], \"show\": \"all\", \"rows\": 12}"},{"type":"heading","x":20,"y":1490,"src":"Pasowanie koła na wałku"},{"type":"math","x":20,"y":1550,"src":"fit(45'mm; \"H7/k6\") ="}],"docId":"przyklad-walek","savedAt":1}</script>
+<script type="application/json" id="engcalc-embedded">{"app":"EngCalc","version":"1.6.1","settings":{"decimals":4,"sci":10000000000,"trim":true,"paper":"A4","orient":"portrait","pageOrder":"across","customOrder":[],"showPages":true},"blocks":[{"type":"heading","x":20,"y":20,"src":"Przykład: wałek obciążony siłą"},{"type":"text","x":20,"y":80,"src":"Dane: siła, odległości od podpór, naprężenie dopuszczalne na zginanie"},{"type":"math","x":20,"y":120,"src":"F := 6'kN"},{"type":"math","x":130,"y":120,"src":"a := 200'mm"},{"type":"math","x":260,"y":120,"src":"b := 300'mm"},{"type":"math","x":390,"y":120,"src":"k.g := 90'MPa"},{"type":"heading","x":20,"y":160,"src":"Reakcje podpór"},{"type":"math","x":20,"y":220,"src":"R.A, R.B := solve(R.A + R.B = F; R.A*a = R.B*b) ="},{"type":"heading","x":20,"y":300,"src":"Moment gnący"},{"type":"math","x":20,"y":360,"src":"M.g(x) := (x \u003c= a ? R.A*x : R.A*x - F*(x - a))"},{"type":"plot","x":20,"y":440,"src":"{\"y\": [\"M.g(x) to N*m\"], \"x\": \"x\", \"from\": \"0'mm\", \"to\": \"a + b\", \"auto\": false, \"xunit\": \"mm\", \"size\": \"M\", \"n\": 200}"},{"type":"math","x":20,"y":750,"src":"M.max := M.g(a) to N*m ="},{"type":"heading","x":20,"y":790,"src":"Średnica wałka"},{"type":"math","x":20,"y":850,"src":"d.min := nthRoot(32*M.max/(π*k.g); 3) to mm ="},{"type":"text","x":20,"y":1020,"src":"Przyjęta średnica i naprężenie"},{"type":"math","x":20,"y":1060,"src":"d := 45'mm"},{"type":"math","x":140,"y":1060,"src":"σ.g := 32*M.max/(π*d^3) to MPa ="},{"type":"text","x":20,"y":1110,"src":"Zapas względem naprężenia dopuszczalnego (powinien być co najmniej 1)"},{"type":"math","x":20,"y":1150,"src":"X := k.g/σ.g ="},{"type":"text","x":20,"y":1200,"src":"Dobór średnicy: które wymiary spełniają warunek"},{"type":"find","x":20,"y":1240,"src":"{\"vary\": [\"d = 35..60 step 5'mm\"], \"want\": [\"σ.g \u003c= 90'MPa\"], \"show\": \"all\", \"rows\": 12}"},{"type":"heading","x":20,"y":1490,"src":"Pasowanie koła na wałku"},{"type":"math","x":20,"y":1550,"src":"fit(45'mm; \"H7/k6\") ="}],"docId":"przyklad-walek","savedAt":1}</script>
 </head>
 <body>
 <header class="bar" id="bar">
   <div class="row">
-    <div class="brand" title="MekCalc v1.6.0"><div><span>∑</span> MekCalc <small class="ver">v1.6</small></div><span id="status" class="status" aria-live="polite"></span></div>
+    <div class="brand" title="MekCalc v1.6.1"><div><span>∑</span> MekCalc <small class="ver">v1.6</small></div><span id="status" class="status" aria-live="polite"></span></div>
     <div class="grp" data-cap="Edit">
       <button id="undo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
     </div>
@@ -711,7 +711,7 @@
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 // Clean copy of this page for "Save HTML" (taken before the app renders anything into it).
 const PRISTINE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML
   .replace(/^<html[^>]*>/, '<html lang="en" data-theme="dark">');
@@ -2104,7 +2104,7 @@ const Engine = (() => {
     let above = 0;
     for (const b of order) {
       if (b.type === 'math') above++;
-      results.set(b.id, b.type === 'plot' ? Plot.compute(b.src, scope)
+      results.set(b.id, b.type === 'plot' ? Plot.compute(b.src, scope, maths, above)
         : b.type === 'find' ? Find.compute(b.id, b.src, maths, above, job => drawFind(b.id, job)) : evalOne(b.src, scope));
     }
     // Deferred definitions whose missing name never appeared are real errors.
@@ -2139,7 +2139,39 @@ const Engine = (() => {
     return keyOf(d);
   }
 
-  return { run, evalOne, compileStep, convertTo, dimName, scopeBefore, dimKey };
+  /**
+   * The sheet recalculated with one value changed (plots against a value defined on the sheet).
+   * list = math sources in sheet order, n = how many are above the asker, name = the value that changes,
+   * uses = names the asker needs. Returns value → scope, or null when `name` isn't defined above.
+   * Formulas above the definition can't depend on it: they are evaluated once. Below it, only the ones
+   * the asker needs (directly or through other formulas) run again, in sheet order, like Find does.
+   */
+  function sweep(list, n, name, uses) {
+    const steps = list.slice(0, n).map(src => { try { return compileStep(src); } catch (e) { return null; } });
+    let at = -1;
+    steps.forEach((st, i) => { if (st && st.kind === 'assign' && st.name === name) at = i; });
+    if (at < 0) return null;
+    const base = new Map();
+    for (let i = 0; i < at; i++) evalOne(list[i], base);
+    const all = steps.slice(at + 1).some(st => st && st.opaque), need = new Set(uses), plan = [];
+    for (let i = steps.length - 1; i > at; i--) {
+      const st = steps[i];
+      if (!st || !(all || need.has(st.def))) continue;
+      plan.unshift(st);
+      for (const u of st.uses) need.add(u);
+    }
+    return value => {
+      const scope = new Map(base);
+      scope.set(name, value);
+      for (const st of plan) {
+        try { st.run(scope); }
+        catch (e) { try { st.full(scope); } catch (e2) { if (st.def) scope.delete(st.def); } }   // never an older value
+      }
+      return scope;
+    };
+  }
+
+  return { run, evalOne, compileStep, convertTo, dimName, scopeBefore, dimKey, sweep };
 })();
 
 /* =====================================================================
@@ -3936,8 +3968,10 @@ const Plot = (() => {
     return out;
   }
 
-  /** Sample every curve over the x range, using the scope as seen at the plot's position on the sheet. */
-  function compute(src, scope) {
+  /** Sample every curve over the x range, using the scope as seen at the plot's position on the sheet.
+   *  When x is a value defined on the sheet (list / n: the formulas above the plot), every formula below its
+   *  definition is recalculated for each x, so S.H against b follows b → σ.H → S.H (as Find does). */
+  function compute(src, scope, list, n) {
     const spec = parseSpec(src);
     const out = { spec, series: [], xs: [], xunit: null, xName: spec.x.trim() || 'x', error: null };
     try {
@@ -3981,17 +4015,26 @@ const Plot = (() => {
       const lines = spec.y.map(s => s.trim()).filter(Boolean);
       if (!lines.length) throw err('Add at least one curve to plot');
       if (lines.length > 4) throw err('At most 4 curves per plot. Split them into two plots.');
-      for (const line of lines) {
+      const curves = lines.map(line => {
         const st = Pre.parse(line);
         if (st.kind !== 'expr') throw err(`“${line}”: a curve is an expression, not an assignment`);
-        const node = math.parse(st.expr), code = node.compile();
+        return { line, st, node: math.parse(st.expr) };
+      });
+      const uses = new Set();
+      for (const c of curves) c.node.traverse(q => { if (q.isSymbolNode) uses.add(q.name); else if (q.isFunctionNode && q.fn && q.fn.name) uses.add(q.fn.name); });
+      const sweep = list ? Engine.sweep(list, n, xName, uses) : null;
+      out.sweep = !!sweep;
+      const scopes = sweep ? out.xs.map(x => sweep(xv(x))) : null;     // one recalculation per x, shared by the curves
+      for (const { line, st, node } of curves) {
+        const code = node.compile();
         const local = new Map(scope);
         let yu = st.target ? normUnit(st.target) : null, firstErr = null;
         const ys = [];
-        for (const x of out.xs) {
+        for (const [i, x] of out.xs.entries()) {
           try {
-            local.set(xName, xv(x));
-            let v = code.evaluate(local);
+            let v;
+            if (scopes) v = code.evaluate(scopes[i]);
+            else { local.set(xName, xv(x)); v = code.evaluate(local); }
             if (st.target) v = Engine.convertTo(v, st.target);
             if (v && v.isTol) v = v.nom;                       // plots show the nominal curve
             if (v && v.isUnit) { if (!yu) yu = unitOf(v); ys.push(v.toNumber(yu)); }
@@ -4136,8 +4179,8 @@ function startPlotEdit(b, el, snap0) {
       xunit: q('.pe-xu').value.trim(), size: q('.pe-size').value, n: spec.n, auto: !!spec.auto,
     });
   };
-  const scope = Engine.scopeBefore(sheet.blocks, b.id);
-  startFormEdit(b, el, snap0, f, q('.pe-y'), get, (v, show) => show(v ? Plot.compute(v, scope) : null), Plot.render);
+  const scope = Engine.scopeBefore(sheet.blocks, b.id), around = mathAround(b.id), srcs = around.list.map(m => m.src);
+  startFormEdit(b, el, snap0, f, q('.pe-y'), get, (v, show) => show(v ? Plot.compute(v, scope, srcs, around.n) : null), Plot.render);
 }
 
 /** Form editor shared by plot and find blocks: form `f` above the block's view, which previews live. */
@@ -6069,7 +6112,7 @@ refresh();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeCanvas);
 ShareLink.openFromHash();
 
-window.EngCalc = { APP_VERSION, pristineHtml: () => PRISTINE_HTML, Pre, Engine, Tex, Plot, Find, tidy, SMathImport, SMathExport, SaveHTML, ShareLink, UnitConv, insertTemplate, selfTest, get sheet() { return sheet; } };
+window.EngCalc = { APP_VERSION, pristineHtml: () => PRISTINE_HTML, Pre, Engine, Tex, Plot, Find, tidy, SMathImport, SMathExport, SaveHTML, ShareLink, UnitConv, insertTemplate, selfTest, get sheet() { return sheet; }, get results() { return results; } };
 })();
 </script>
 </body>
