@@ -84,8 +84,26 @@ test.describe('Units: dimensional mismatch errors', () => {
     expectEngineError(r, ERR.UNIT_MISMATCH, /length/, /time/);
   });
   test('an undefined variable whose name is also a unit symbol is not silently a unit', async ({ calc }) => {
-    test.fail(true, 'Known bug: "b" (bit) is used as a unit when no variable b exists: q := b + 1 reports a unit mismatch, b = shows 1 b');
     expectEngineError(await calc.one('b + 1 ='), ERR.UNDEFINED_VAR);
+    for (const n of ['s', 'm', 't', 'h', 'g', 'l', 'A', 'N', 'F', 'T']) expectEngineError(await calc.one(`${n} * 2 =`), ERR.UNDEFINED_VAR);
+  });
+  test('the same letters still mean units after a number, an apostrophe or "to"', async ({ calc }) => {
+    expectQuantity(await calc.one('z := 5 b ='), 5, 'b');
+    expectQuantity(await calc.one("k := 3'b ="), 3, 'b');
+    expectQuantity(await calc.one('v := 3 m/s ='), 3, 'm / s');
+    expectQuantity(await calc.one('a := 9.81 m/s^2 ='), 9.81, 'm / s^2');
+    expectQuantity(await calc.one('M := 5 N*m ='), 5, 'N m');
+    expectQuantity(await calc.one('x := 2 h to min ='), 120, 'minute');
+  });
+  test('defined one-letter names and function parameters are variables', async ({ calc }) => {
+    expectQuantity(await calc.one("b := 20'mm", 'y := b * 2 ='), 40, 'mm');
+    expectQuantity(await calc.one("t := 2's", "v := 6'm / t ="), 3, 'm / s');
+    expectNumber(await calc.one('f(t) := 2*t', 'x := f(3) ='), 6);
+  });
+  test('on a sheet, an undefined b says how to write the unit', async ({ calc }) => {
+    const [r] = await calc.sheet(['y := b * 2 =']);
+    expect(r.error).toMatch(/Undefined variable b/);
+    expect(r.error).toContain("1'b");
   });
 });
 

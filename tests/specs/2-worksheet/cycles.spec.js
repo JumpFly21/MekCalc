@@ -30,9 +30,15 @@ test.describe('Cycle detection', () => {
   });
 
   test('the error names the cycle instead of "not defined anywhere"', async ({ calc }) => {
-    test.fail(true, 'Gap: a cycle is reported as "Undefined variable p2: it is not defined anywhere on the sheet", although p2 is defined');
-    const r = await calc.sheet(['p1 := p2 + 1', 'p2 := p1 + 1']);
-    expect(r[0].error).toMatch(/circular|cycle/i);
+    const r = await calc.sheet(['p1 := p2 + 1', 'p2 := p1 + 1', 'c := p1 * 2 =']);
+    expect(r[0].error).toMatch(/^Circular definition: p1 → p2 → p1/);
+    expect(r[1].error).toMatch(/^Circular definition: p2 → p1 → p2/);
+    expect(r[2].error).toMatch(/^Depends on a circular definition: p1 → p2 → p1/);
+    expect((await calc.sheet(['r1 := r1 + 1']))[0].error).toMatch(/^Circular definition: r1 uses itself/);
+  });
+  test('a chain that ends in a missing name reports that name', async ({ calc }) => {
+    const r = await calc.sheet(['a1 := a2 + 1', 'a2 := zz * 2', 'c := a1 =']);
+    for (const x of r) expect(x.error).toMatch(/^Undefined variable zz: it is not defined anywhere/);
   });
 
   test('UI stays responsive with a cycle on the sheet', async ({ app }) => {

@@ -56,17 +56,23 @@ test.describe('Arithmetic: decimal comma (Polish keyboard) and separators', () =
     });
   }
 
-  // FINDING: a separator comma followed by a minus sign (",-") is taken as "spaced", so the other
-  // digit,digit commas in the call become decimal commas: max(1,5,-2) evaluates as max(1.5, -2).
+  // A bare separator (",-", ",x") means plain commas separate the arguments; "comma + space" keeps 1,5 decimal.
   test('max(1,5,-2) treats ",-" as an argument separator → 5', async ({ calc }) => {
-    test.fail(true, 'Known bug: Pre.normalizeCommas marks ",-" as spaced and turns 1,5 into 1.5');
     expectNumber(await calc.one('max(1,5,-2) ='), 5);
   });
   test('polynomialRoot(-6,11,-6,1) gives the roots 1, 2, 3', async ({ calc }) => {
-    test.fail(true, 'Same comma bug: becomes polynomialRoot(-6.11, -6.1)');
     const r = await calc.one('polynomialRoot(-6,11,-6,1) =');
     expect(r.value.type).toBe('matrix');
     expect(r.value.value.map(v => Math.round(v.value)).sort()).toEqual([1, 2, 3]);
+  });
+  for (const [src, expected] of [['max(1,5; 0,5)', 1.5], ['max(2,x.1)', 7], ['max(1,5;-2)', 1.5]]) {
+    test(`${src} → ${expected}`, async ({ calc }) => {
+      expectNumber(await calc.one('x.1 := 7', `${src} =`), expected);
+    });
+  }
+  test('a matrix with a bare separator: [1,2,-3] has three elements; [1,5, 2] has two', async ({ calc }) => {
+    expect((await calc.one('[1,2,-3] =')).value.size).toEqual([3]);
+    expect((await calc.one('[1,5, 2] =')).value.value.map(v => v.value)).toEqual([1.5, 2]);
   });
 });
 

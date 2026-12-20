@@ -514,7 +514,7 @@
 <body>
 <header class="bar" id="bar">
   <div class="row">
-    <div class="brand" title="MekCalc v1.7.0"><div><span>∑</span> MekCalc <small class="ver">v1.7</small></div><span id="status" class="status" aria-live="polite"></span><button id="langBtn" class="lang" title="Language: English / Polski">EN</button></div>
+    <div class="brand" title="MekCalc v1.7.1"><div><span>∑</span> MekCalc <small class="ver">v1.7</small></div><span id="status" class="status" aria-live="polite"></span><button id="langBtn" class="lang" title="Language: English / Polski">EN</button></div>
     <div class="grp" data-cap="Edit">
       <button id="undo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
     </div>
@@ -714,7 +714,7 @@
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.7.1';
 // Clean copy of this page for "Save HTML" (taken before the app renders anything into it).
 const PRISTINE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML
   .replace(/^<html[^>]*>/, '<html lang="en" data-theme="dark">');
@@ -734,13 +734,68 @@ if (!window.math || !window.katex) {
  * ===================================================================*/
 const Units = (() => {
   const cache = new Map();
+  let valueless = null;                    // mathjs' own test, kept before bare names are taken away from it
   function isUnit(name) {
     if (cache.has(name)) return cache.get(name);
     let r = false;
-    try { r = math.Unit.isValuelessUnit(name); } catch (e) { r = false; }
+    try { r = (valueless || math.Unit.isValuelessUnit)(name); } catch (e) { r = false; }
     cache.set(name, r);
     return r;
   }
+  /**
+   * One-letter unit names (b = bit, s, m, t, h, g, l, A, N, F, T…) are everyday variable names in mechanics. Written on
+   * their own they are variables only: an undefined b is "Undefined variable b", not one bit. They still mean the unit
+   * after a number (5 b, 3 m/s, 10 N*m) and after an apostrophe or "to" (those never reach mathjs as names).
+   */
+  const BARE = new Set();
+  const strip = n => { while (n && n.type === 'ParenthesisNode') n = n.content; return n; };
+  const isNum = n => (n = strip(n)) && n.type === 'ConstantNode' && typeof n.value === 'number';
+  const unitSym = n => { n = strip(n); if (n && n.type === 'OperatorNode' && n.fn === 'pow') n = strip(n.args[0]); return n && n.type === 'SymbolNode' && isUnit(n.name); };
+  /** A quantity written with units: __q("…"), or a number followed by a unit (5 kN), and products / quotients starting with one. */
+  function unitish(n) {
+    n = strip(n);
+    if (!n) return false;
+    if (n.type === 'FunctionNode') return !!(n.fn && n.fn.name === '__q');
+    if (n.type !== 'OperatorNode') return false;
+    if (n.fn === 'pow') return unitish(n.args[0]);
+    if (n.fn !== 'multiply' && n.fn !== 'divide') return false;
+    return (n.implicit && isNum(n.args[0]) && unitSym(n.args[1])) || unitish(n.args[0]);
+  }
+  function markBare(n, ctx) {
+    if (!n || typeof n !== 'object') return n;
+    if (Array.isArray(n)) { n.forEach(x => markBare(x, false)); return n; }
+    switch (n.type) {
+      case 'SymbolNode': if (!ctx && BARE.has(n.name)) n.__bare = true; break;
+      case 'ParenthesisNode': markBare(n.content, ctx); break;
+      case 'FunctionNode': n.args.forEach(a => markBare(a, false)); break;
+      case 'OperatorNode':
+        if (n.fn === 'multiply' || n.fn === 'divide') {
+          const right = (n.implicit && isNum(n.args[0])) || unitish(n.args[0]);   // what follows a quantity is its unit
+          n.args.forEach((a, i) => markBare(a, i > 0 ? right || ctx : ctx));
+        } else if (n.fn === 'pow') { markBare(n.args[0], ctx); markBare(n.args[1], false); }
+        else if (n.fn === 'to') { markBare(n.args[0], ctx); markBare(n.args[1], true); }   // (n to rad/s): after "to" come units
+        else n.args.forEach(a => markBare(a, false));
+        break;
+      default: if (n.forEach) n.forEach(c => markBare(c, false));
+    }
+    return n;
+  }
+  function bareNames() {
+    if (valueless) return;
+    valueless = math.Unit.isValuelessUnit.bind(math.Unit);
+    for (const c of 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ') if (isUnit(c)) BARE.add(c);
+    const parse0 = math.parse;
+    const parse = function (...a) { return markBare(parse0(...a), false); };   // typed: pass only the given arguments
+    Object.assign(parse, parse0);
+    math.parse = parse;
+    const proto = math.SymbolNode.prototype, compile0 = proto._compile;
+    proto._compile = function (m, argNames) {
+      const name = this.name;
+      if (!this.__bare || (argNames && Object.prototype.hasOwnProperty.call(argNames, name))) return compile0.call(this, m, argNames);
+      return scope => { if (scope.has(name)) return scope.get(name); throw new Error('Undefined symbol ' + name); };
+    };
+  }
+
   function setup() {
     const defs = [
       ['rpm', '6 deg/s'],          // 1 rev/min = 360°/60 s
@@ -756,6 +811,7 @@ const Units = (() => {
     }
     cache.clear();
     math.import({ __q: function (s) { return math.unit(String(s)); } }, { override: true });
+    bareNames();
     // nthRoot with units (mathjs only allows plain numbers): ∛(680 MPa) = 8.79 MPa^(1/3), like sqrt/cbrt.
     const nthRootOrig = math.nthRoot;
     const nthRoot = function (x, n) {
@@ -823,7 +879,7 @@ const Units = (() => {
     });
     Tolerances.install();
   }
-  return { isUnit, setup };
+  return { isUnit, setup, isBare: n => BARE.has(n) };
 })();
 
 /* =====================================================================
@@ -1009,13 +1065,15 @@ const Pre = (() => {
   /** Decimal-comma normalisation that respects function-argument commas. */
   function normalizeCommas(src) {
     const out = src.split('');
-    const stack = [{ kind: 'top', name: '', cands: [], semi: false, spaced: false }];
+    const stack = [{ kind: 'top', name: '', cands: [], semi: false, spaced: false, bare: false }];
     let inStr = false;
     const resolve = fr => {
       let decimal;
       if (fr.kind === 'top' || fr.kind === 'group') decimal = true;
-      else if (fr.kind === 'call') decimal = fr.semi || fr.spaced || ALIAS[fr.name] || isUnaryFn(fr.name);
-      else decimal = fr.spaced; // matrix
+      // "1,5, 2" (comma + space separates) keeps 1,5 decimal; a bare separator such as "5,-2" or "1,x" means plain
+      // commas separate the arguments, so max(1,5,-2) is max(1; 5; -2) and polynomialRoot(-6,11,-6,1) has four.
+      else if (fr.kind === 'call') decimal = fr.semi || (fr.spaced && !fr.bare) || ALIAS[fr.name] || isUnaryFn(fr.name);
+      else decimal = fr.spaced && !fr.bare; // matrix
       if (decimal) for (const i of fr.cands) out[i] = '.';
     };
     for (let i = 0; i < src.length; i++) {
@@ -1028,14 +1086,15 @@ const Pre = (() => {
         let k = j; while (k >= 0 && /[A-Za-z0-9_.]/.test(src[k])) k--;
         const name = src.slice(k + 1, j + 1);
         const kind = c === '[' ? 'matrix' : (/^[A-Za-z_]/.test(name) ? 'call' : 'group');
-        stack.push({ kind, name, cands: [], semi: false, spaced: false });
+        stack.push({ kind, name, cands: [], semi: false, spaced: false, bare: false });
       } else if (c === ')' || c === ']') {
         if (stack.length > 1) resolve(stack.pop());
       } else if (c === ';') {
         if (top.kind === 'call') { top.semi = true; out[i] = ','; }
       } else if (c === ',') {
         if (/\d/.test(src[i - 1] || '') && /\d/.test(src[i + 1] || '')) top.cands.push(i);
-        else top.spaced = true;
+        else if (/\s/.test(src[i + 1] || ' ')) top.spaced = true;
+        else top.bare = true;
       }
     }
     while (stack.length) resolve(stack.pop());
@@ -1606,7 +1665,7 @@ const Tex = (() => {
         if (isVar(n)) return `{${varTex(n)}}`;
         if (n === 'pi') return '{\\pi}';
         if (n === 'Infinity') return '{\\infty}';
-        if (Units.isUnit(n)) return `{${unitStrTex(n)}}`;
+        if (!node.__bare && Units.isUnit(n)) return `{${unitStrTex(n)}}`;
         return `{${varTex(n)}}`;
       }
       // Piecewise: nested (c ? a : (d ? b : e)) → one compact cases block, like SMath's if-chains.
@@ -1761,6 +1820,9 @@ const Engine = (() => {
 
   const pretty = n => n.replace(/__fn$/, '').replace(/_/g, '.');
 
+  /** "b" alone is a variable; the unit needs a number or an apostrophe. */
+  const unitHint = n => (Units.isBare(n) ? `. For the unit write 1'${n} (or 5 ${n})` : '');
+
   function explainError(err, node, scope) {
     const msg = String((err && err.message) || err).replace(/^Error:\s*/, '');
     if (err && err.friendly) return msg;
@@ -1769,7 +1831,7 @@ const Engine = (() => {
       return f || ('Unit mismatch: ' + msg);
     }
     let m = /Undefined symbol ([^\s,()]+)/.exec(msg);
-    if (m) return `Undefined variable ${pretty(m[1])}: define it earlier on the sheet (above / to the left, or on an earlier page)`;
+    if (m) return `Undefined variable ${pretty(m[1])}: define it earlier on the sheet (above / to the left, or on an earlier page)` + unitHint(m[1]);
     if (/Invalid left hand side of assignment/.test(msg)) {
       return "Can't assign here. Use “:=” to assign, end with “=” to show the result, or end with = 'unit (e.g. = 'N*m).";
     }
@@ -2090,6 +2152,9 @@ const Engine = (() => {
         return { tex, st, value: undefined,
           note: `Shown as a formula: ${pretty(und[1])} is not defined, so it isn't evaluated (as in SMath).` };
       }
+      if (st && node && st.kind === 'assign' && und && und[1] === st.name) {
+        return { error: `Circular definition: ${pretty(st.name)} uses itself. Give ${pretty(st.name)} a value earlier on the sheet first`, tex, st };
+      }
       if (st && node && st.kind === 'assign' && und && und[1] !== st.name) {
         scope.set(PENDING, [...(scope.get(PENDING) || []), { name: st.name, node, target: st.target }]);
         return { tex, st, value: undefined, waitsFor: und[1],
@@ -2113,11 +2178,23 @@ const Engine = (() => {
     // Deferred definitions whose missing name never appeared are real errors.
     resolvePending(scope);
     const left = new Set((scope.get(PENDING) || []).map(d => d.name));
+    const waits = new Map();                                  // name → the name it still waits for
+    for (const r of results.values()) if (r && r.waitsFor && r.st && left.has(r.st.name)) waits.set(r.st.name, r.waitsFor);
     for (const r of results.values()) {
-      if (r && r.waitsFor && r.st && left.has(r.st.name)) {
-        r.error = `Undefined variable ${pretty(r.waitsFor)}: it is not defined anywhere on the sheet`;
-        r.note = null;
+      if (!(r && r.waitsFor && r.st && left.has(r.st.name))) continue;
+      // Follow the chain: it ends at a name that is nowhere on the sheet, or runs round in a circle (a := b, b := a).
+      const path = [r.st.name];
+      let cur = r.waitsFor;
+      while (waits.has(cur) && !path.includes(cur)) { path.push(cur); cur = waits.get(cur); }
+      const chain = names => names.map(pretty).join(' → ');
+      if (path.includes(cur)) {
+        const loop = [...path.slice(path.indexOf(cur)), cur];
+        r.error = path.indexOf(cur) === 0 ? `Circular definition: ${chain(loop)}. One of them needs a value that doesn't depend on the others`
+          : `Depends on a circular definition: ${chain(loop)}`;
+      } else {
+        r.error = `Undefined variable ${pretty(cur)}: it is not defined anywhere on the sheet` + unitHint(cur);
       }
+      r.note = null;
     }
     return results;
   }
@@ -6361,6 +6438,10 @@ const I18N = (() => {
     [/^\[(.+)\]$/, (m, d) => `[${dim(d)}]`],
     // errors and notes on blocks
     [/^Undefined variable (.+): define it earlier on the sheet \(above \/ to the left, or on an earlier page\)$/, 'Niezdefiniowana zmienna $1: zdefiniuj ją wcześniej (wyżej, na lewo albo na wcześniejszej stronie)'],
+    [/^(.+)\. For the unit write (\S+) \(or (.+)\)$/, (m, a, u, v) => `${tr(a)}. Jednostkę zapisz jako ${u} (albo ${v})`],
+    [/^Circular definition: (.+) uses itself\. Give (.+) a value earlier on the sheet first$/, 'Definicja cykliczna: $1 używa samej siebie. Najpierw nadaj $2 wartość wyżej w arkuszu'],
+    [/^Circular definition: (.+)\. One of them needs a value that doesn't depend on the others$/, 'Definicja cykliczna: $1. Jedna z tych wielkości musi mieć wartość niezależną od pozostałych'],
+    [/^Depends on a circular definition: (.+)$/, 'Zależy od definicji cyklicznej: $1'],
     [/^Undefined variable (.+): it is not defined anywhere on the sheet$/, 'Niezdefiniowana zmienna $1: nie ma jej nigdzie w arkuszu'],
     [/^Undefined variable (.+)$/, 'Niezdefiniowana zmienna $1'],
     [/^Undefined function (.+)$/, 'Nieznana funkcja $1'],
