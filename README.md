@@ -13,7 +13,7 @@ heading and plot blocks anywhere on a grid sheet, and they evaluate top-to-botto
 - **Assignment and display:** `:=` assigns and `=` shows a result. Dot subscripts work (`sigma.max` → σ<sub>max</sub>), and so does SMath-style chaining (`M.0 = K*N/n = 'N*m`).
 - **Units:** apostrophe or space syntax (`15'kN`, `7,5 kW`, `1'min 14's`). Use `to` or `= 'unit` to convert, and you get clear unit-mismatch messages. Roots and powers keep their units (`∛(N·mm/MPa)` → mm).
 - **Polish keyboard friendly:** decimal comma outside function calls, `;` as the argument separator, and NumpadDecimal handling.
-- **Functions:** user functions, `solve`, range sums and products, matrices, tolerances and ISO 286 fits (`fit(50'mm, "H7/g6")`), and x–y plots.
+- **Functions:** user functions, `solve` (equations inline or in their own blocks above `a, b := solve() =`), range sums and products, matrices, tolerances and ISO 286 fits (`fit(50'mm, "H7/g6")`), and x–y plots.
 - **Find values:** a block that tries lists or ranges of inputs (`z.1 = 20..45`, `m.n = 2; 2,5; 3'mm`), recalculates the sheet and lists the combinations whose results fall in the range you want. Values that belong together, such as the strengths and hardness of a material, change as a set. One click writes a row into the sheet.
 - **Checks and tools:** `if(σ <= k; "OK"; "NOK") =` shows OK in green or NOK in red. Click a result to show it in another unit. The palette has templates (beam, shaft, bolt, fillet weld, cross-sections) and material constants, and names defined above are suggested while you type.
 - **Share and fold:** a link holds the whole sheet (compressed, nothing uploaded) and opens it in the online version. Sections fold under their heading; folded blocks are still calculated and printed.

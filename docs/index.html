@@ -75,6 +75,7 @@
 <tr><td><code>if(x &gt; 1; 10; 20)</code></td><td>Warunek: gdy spełniony, 10, w przeciwnym razie 20.</td></tr>
 <tr><td><code>if(σ.g &lt;= k.g; "OK"; "NOK") =</code></td><td>Sprawdzenie warunku: OK na zielono, NOK na czerwono. Gotowe jest w palecie jako <b>✓ warunek</b>.</td></tr>
 <tr><td><code>R.A, R.B := solve(R.A + R.B = F; R.A*a = R.B*b) =</code></td><td>Układ równań, na przykład reakcje podpór.</td></tr>
+<tr><td><code>R.A + R.B = F</code><br><code>R.B*L - F*a = 0</code><br><code>R.A, R.B := solve() =</code></td><td>To samo z równaniami w osobnych blokach: wiersz z <code>=</code> i niewiadomymi jest równaniem, a <code>solve()</code> z pustymi nawiasami rozwiązuje równania nad sobą (od poprzedniego solve() albo nagłówka).</td></tr>
 <tr><td><code>fit(50'mm; "H7/g6") =</code></td><td>Pasowanie: odchyłki oraz luz najmniejszy i największy.</td></tr>
 </table></div>
 <div class="note"><p><b>Przecinek dziesiętny działa</b> (<code>2,5</code>), ale argumenty funkcji oddzielaj zawsze średnikiem. Zapis <code>max(1,5)</code> znaczy „większa z liczb 1 i 5”, a nie „1,5”.</p></div>

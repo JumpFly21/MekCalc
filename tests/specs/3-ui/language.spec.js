@@ -21,6 +21,9 @@ test.describe('Polish browser', () => {
     await expect(block(page, ids[0])).toContainText('Undo the Sheet');
     await expect(block(page, ids[2])).toContainText('Niezdefiniowana zmienna');
     await expect(block(page, ids[3])).toContainText('Niezgodne jednostki');
+    const eq = await loadSheet(page, [math(20, "F := 10'kN"), math(70, 'R.A + R.B = F'), math(120, 'R.A, R.B, M.A := solve() =')]);
+    await expect(block(page, eq[1]).locator('.info')).toHaveAttribute('title', /^Równanie · niewiadome: R\.A, R\.B/);
+    await expect(block(page, eq[2])).toContainText('Znaleziono równań: 1, niewiadomych: 3');
     await page.locator('#helpBtn').click();
     await expect(page.locator('#help h2')).toContainText('składnia i skróty');
   });

@@ -511,12 +511,12 @@
     .pv-noerr .blk.has-err { border-color: transparent !important; }
   }
 </style>
-<script type="application/json" id="engcalc-embedded">{"app":"EngCalc","version":"1.7.1","settings":{"decimals":4,"sci":10000000000,"trim":true,"paper":"A4","orient":"portrait","pageOrder":"across","customOrder":[],"showPages":true},"blocks":[{"type":"heading","x":20,"y":20,"src":"Przykład: wałek obciążony siłą"},{"type":"text","x":20,"y":80,"src":"Dane: siła, odległości od podpór, naprężenie dopuszczalne na zginanie"},{"type":"math","x":20,"y":120,"src":"F := 6'kN"},{"type":"math","x":130,"y":120,"src":"a := 200'mm"},{"type":"math","x":260,"y":120,"src":"b := 300'mm"},{"type":"math","x":390,"y":120,"src":"k.g := 90'MPa"},{"type":"heading","x":20,"y":160,"src":"Reakcje podpór"},{"type":"math","x":20,"y":220,"src":"R.A, R.B := solve(R.A + R.B = F; R.A*a = R.B*b) ="},{"type":"heading","x":20,"y":300,"src":"Moment gnący"},{"type":"math","x":20,"y":360,"src":"M.g(x) := (x \u003c= a ? R.A*x : R.A*x - F*(x - a))"},{"type":"plot","x":20,"y":440,"src":"{\"y\": [\"M.g(x) to N*m\"], \"x\": \"x\", \"from\": \"0'mm\", \"to\": \"a + b\", \"auto\": false, \"xunit\": \"mm\", \"size\": \"M\", \"n\": 200}"},{"type":"math","x":20,"y":750,"src":"M.max := M.g(a) to N*m ="},{"type":"heading","x":20,"y":790,"src":"Średnica wałka"},{"type":"math","x":20,"y":850,"src":"d.min := nthRoot(32*M.max/(π*k.g); 3) to mm ="},{"type":"text","x":20,"y":1020,"src":"Przyjęta średnica i naprężenie"},{"type":"math","x":20,"y":1060,"src":"d := 45'mm"},{"type":"math","x":140,"y":1060,"src":"σ.g := 32*M.max/(π*d^3) to MPa ="},{"type":"text","x":20,"y":1110,"src":"Zapas względem naprężenia dopuszczalnego (powinien być co najmniej 1)"},{"type":"math","x":20,"y":1150,"src":"X := k.g/σ.g ="},{"type":"text","x":20,"y":1200,"src":"Dobór średnicy: które wymiary spełniają warunek"},{"type":"find","x":20,"y":1240,"src":"{\"vary\": [\"d = 35..60 step 5'mm\"], \"want\": [\"σ.g \u003c= 90'MPa\"], \"show\": \"all\", \"rows\": 12}"},{"type":"heading","x":20,"y":1490,"src":"Pasowanie koła na wałku"},{"type":"math","x":20,"y":1550,"src":"fit(45'mm; \"H7/k6\") ="}],"docId":"przyklad-walek","savedAt":1}</script>
+<script type="application/json" id="engcalc-embedded">{"app":"EngCalc","version":"1.8.0","settings":{"decimals":4,"sci":10000000000,"trim":true,"paper":"A4","orient":"portrait","pageOrder":"across","customOrder":[],"showPages":true},"blocks":[{"type":"heading","x":20,"y":20,"src":"Przykład: wałek obciążony siłą"},{"type":"text","x":20,"y":80,"src":"Dane: siła, odległości od podpór, naprężenie dopuszczalne na zginanie"},{"type":"math","x":20,"y":120,"src":"F := 6'kN"},{"type":"math","x":130,"y":120,"src":"a := 200'mm"},{"type":"math","x":260,"y":120,"src":"b := 300'mm"},{"type":"math","x":390,"y":120,"src":"k.g := 90'MPa"},{"type":"heading","x":20,"y":160,"src":"Reakcje podpór"},{"type":"math","x":20,"y":220,"src":"R.A, R.B := solve(R.A + R.B = F; R.A*a = R.B*b) ="},{"type":"heading","x":20,"y":300,"src":"Moment gnący"},{"type":"math","x":20,"y":360,"src":"M.g(x) := (x \u003c= a ? R.A*x : R.A*x - F*(x - a))"},{"type":"plot","x":20,"y":440,"src":"{\"y\": [\"M.g(x) to N*m\"], \"x\": \"x\", \"from\": \"0'mm\", \"to\": \"a + b\", \"auto\": false, \"xunit\": \"mm\", \"size\": \"M\", \"n\": 200}"},{"type":"math","x":20,"y":750,"src":"M.max := M.g(a) to N*m ="},{"type":"heading","x":20,"y":790,"src":"Średnica wałka"},{"type":"math","x":20,"y":850,"src":"d.min := nthRoot(32*M.max/(π*k.g); 3) to mm ="},{"type":"text","x":20,"y":1020,"src":"Przyjęta średnica i naprężenie"},{"type":"math","x":20,"y":1060,"src":"d := 45'mm"},{"type":"math","x":140,"y":1060,"src":"σ.g := 32*M.max/(π*d^3) to MPa ="},{"type":"text","x":20,"y":1110,"src":"Zapas względem naprężenia dopuszczalnego (powinien być co najmniej 1)"},{"type":"math","x":20,"y":1150,"src":"X := k.g/σ.g ="},{"type":"text","x":20,"y":1200,"src":"Dobór średnicy: które wymiary spełniają warunek"},{"type":"find","x":20,"y":1240,"src":"{\"vary\": [\"d = 35..60 step 5'mm\"], \"want\": [\"σ.g \u003c= 90'MPa\"], \"show\": \"all\", \"rows\": 12}"},{"type":"heading","x":20,"y":1490,"src":"Pasowanie koła na wałku"},{"type":"math","x":20,"y":1550,"src":"fit(45'mm; \"H7/k6\") ="}],"docId":"przyklad-walek","savedAt":1}</script>
 </head>
 <body>
 <header class="bar" id="bar">
   <div class="row">
-    <div class="brand" title="MekCalc v1.7.1"><div><span>∑</span> MekCalc <small class="ver">v1.7</small></div><span id="status" class="status" aria-live="polite"></span><button id="langBtn" class="lang" title="Language: English / Polski">EN</button></div>
+    <div class="brand" title="MekCalc v1.8.0"><div><span>∑</span> MekCalc <small class="ver">v1.8</small></div><span id="status" class="status" aria-live="polite"></span><button id="langBtn" class="lang" title="Language: English / Polski">EN</button></div>
     <div class="grp" data-cap="Edit">
       <button id="undo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
     </div>
@@ -641,6 +641,7 @@
     <tr><td>Empirical formulas</td><td>If a result comes out with fractional unit powers (e.g. ∛MPa), it is treated as an empirical formula: you get the plain number (like SMath) and a grey note. End any plain-number result with = 'unit (or to unit) to give it a unit, e.g. σ := q*cos(α)/(m/2) = 'MPa. A fitting unit such as = 'MPa*m^0.5 keeps real units</td></tr>
     <tr><td>Import SMath</td><td>Opens an SMath Studio .sm worksheet: equations (with units, subscripts, unit placeholders and “=” results), text and bold headings, function descriptions, paper size and precision. Plots, programs (for/while/line), integrals and solvers are skipped or marked</td></tr>
     <tr><td>a, b := solve(…) =</td><td>Solve equations: <code>R.A, R.B := solve(R.A + R.B = P; R.A*a = R.B*b) =</code>. Units of the unknowns come from the equations</td></tr>
+    <tr><td>R.A + R.B = F · solve()</td><td>Equations in their own blocks: a line with <code>=</code> and names not defined yet is an equation (also <code>F = m*g</code> when F is known). Below them, <code>R.A, R.B := solve() =</code> solves the equations above it (since the previous solve() or heading). Values go to the names, in any order</td></tr>
     <tr><td>sum(e, k, 1, n)</td><td>Range sum (and <code>product</code>), like SMath; units are kept</td></tr>
     <tr><td>A[k, 2] := …</td><td>Set one element of a table (1-based, grows as needed); long tables show first/last rows</td></tr>
     <tr><td>Export SMath</td><td>Writes an SMath Studio .sm file (equations, units, results, text, plots). Solve blocks become text + values</td></tr>
@@ -716,7 +717,7 @@
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '1.7.1';
+const APP_VERSION = '1.8.0';
 // Clean copy of this page for "Save HTML" (taken before the app renders anything into it).
 const PRISTINE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML
   .replace(/^<html[^>]*>/, '<html lang="en" data-theme="dark">');
@@ -1939,6 +1940,10 @@ const Engine = (() => {
   }
   const symbolsOf = n => { const s = new Set(); n.traverse(x => { if (x.type === 'SymbolNode') s.add(x.name); }); return s; };
   const toSI = v => (v && v.isUnit ? v.value : Number(v));
+  const plainZero = v => typeof v === 'number' && v === 0;
+  /** left − right, where a plain 0 on either side takes the other side's unit (R.B*L − F*a = 0). */
+  const residual = (a, b) => (plainZero(b) ? a : plainZero(a) ? math.unaryMinus(b) : math.subtract(a, b));
+  const isZeroConst = n => { n = stripP(n); return n && n.type === 'ConstantNode' && n.value === 0; };
   function gauss(A, b) {
     const n = b.length, M = A.map((r, i) => [...r, b[i]]);
     for (let c = 0; c < n; c++) {
@@ -1960,11 +1965,28 @@ const Engine = (() => {
     for (const n of names) {
       if (!/^[A-Za-z_\u0370-\u03FF][A-Za-z0-9_\u0370-\u03FF]*$/.test(n)) throw friendlyErr(`Put plain names on the left of := solve(…) (got “${n}”)`);
     }
-    const inner = m[2];
-    const eqSrc = splitTop(inner, inner.includes(';') ? ';' : ',');
-    if (!eqSrc.length) throw friendlyErr('solve( ) needs equations, e.g. a, b := solve(a + b = 3; a − b = 1)');
-    if (eqSrc.length !== names.length) {
-      throw friendlyErr(`${eqSrc.length} equation${eqSrc.length === 1 ? '' : 's'} for ${names.length} unknown${names.length === 1 ? '' : 's'}: the counts must match`);
+    const inner = m[2], above = !inner.trim();
+    let eqSrc;
+    if (above) {
+      // a, b := solve() = uses the equation blocks above it (since the previous solve() or heading).
+      const list = scope.get(EQS) || [];
+      if (!list.length) throw friendlyErr('solve() found no equations above it. Write each equation in its own block above, e.g. R.A + R.B = F, then R.A, R.B := solve() =');
+      const plural = (k, w) => `${k} ${w}${k === 1 ? '' : 's'}`;
+      if (list.length !== names.length) {
+        throw friendlyErr(`Found ${plural(list.length, 'equation')} for ${plural(names.length, 'unknown')}: ${names.map(pretty).join(', ')}`);
+      }
+      const seen = [...new Set(list.flatMap(e => e.unknowns))];
+      const extra = seen.filter(u => !names.includes(u));
+      if (extra.length) throw friendlyErr(`The equations also contain ${extra.map(pretty).join(', ')}: define ${extra.length === 1 ? 'it' : 'them'} above or list ${extra.length === 1 ? 'it' : 'them'} before := solve()`);
+      const missing = names.filter(n => !seen.includes(n) && !scope.has(n));
+      if (missing.length) throw friendlyErr(`${missing.map(pretty).join(', ')} ${missing.length === 1 ? 'does' : 'do'} not appear in the equations above`);
+      eqSrc = list.map(e => `${e.L} = ${e.R}`);
+    } else {
+      eqSrc = splitTop(inner, inner.includes(';') ? ';' : ',');
+      if (!eqSrc.length) throw friendlyErr('solve( ) needs equations, e.g. a, b := solve(a + b = 3; a − b = 1), or write them in blocks above and use a, b := solve() =');
+      if (eqSrc.length !== names.length) {
+        throw friendlyErr(`${eqSrc.length} equation${eqSrc.length === 1 ? '' : 's'} for ${names.length} unknown${names.length === 1 ? '' : 's'}: the counts must match`);
+      }
     }
     const eqs = eqSrc.map(e => {
       const [L, R] = splitEq(e);
@@ -1983,7 +2005,7 @@ const Engine = (() => {
         const open = t => [...symbolsOf(t)].filter(s => names.includes(s) && !unit.has(s));
         let ref;
         for (const t of ts) {
-          if (open(t).length) continue;
+          if (open(t).length || isZeroConst(t)) continue;                 // a bare 0 has no unit to give
           try { ref = t.evaluate(local); break; } catch (err) { /* try next term */ }
         }
         if (ref === undefined) continue;
@@ -2004,7 +2026,7 @@ const Engine = (() => {
     const asValue = (n, x) => (unit.get(n) === 1 ? x : math.multiply(x, unit.get(n)));
     const F = x => {
       names.forEach((n, i) => local.set(n, asValue(n, x[i])));
-      return eqs.map(e => toSI(math.subtract(e.fl.evaluate(local), e.fr.evaluate(local))));
+      return eqs.map(e => toSI(residual(e.fl.evaluate(local), e.fr.evaluate(local))));
     };
     const norm = v => Math.sqrt(v.reduce((s, a) => s + a * a, 0));
     let x = names.map(() => 1), r;
@@ -2042,9 +2064,12 @@ const Engine = (() => {
       if (!(Math.abs(r[k]) <= 1e-8 * size + 1e-12)) throw friendlyErr('No solution found: the solver did not converge (check the equations)');
     });
 
-    names.forEach((n, i) => scope.set(n, normalize(asValue(n, x[i]), false)));
+    names.forEach((n, i) => scope.set(n, normalize(asValue(n, x[i]), false)));     // by name: the order on the left doesn't matter
+    if (above) scope.delete(EQS);                                                    // used up: a later solve() takes newer ones
     const eqTex = eqs.map(e => `${Tex.expr(e.l, scope, names)} &= ${Tex.expr(e.r, scope, names)}`).join(' \\\\ ');
-    let tex = `${names.map(Tex.varTex).join(',\\,')} \\coloneqq \\operatorname{solve}\\left\\{\\begin{aligned} ${eqTex} \\end{aligned}\\right.`;
+    let tex = above
+      ? `${names.map(Tex.varTex).join(',\\,')} \\coloneqq \\operatorname{solve}\\left(\\,\\uparrow\\,\\right)`
+      : `${names.map(Tex.varTex).join(',\\,')} \\coloneqq \\operatorname{solve}\\left\\{\\begin{aligned} ${eqTex} \\end{aligned}\\right.`;
     if (m[3]) {
       tex += ' \\;\\Rightarrow\\; ' + names.map(n => `${Tex.varTex(n)} = \\htmlClass{res}{${Tex.valueTex(scope.get(n))}}`).join(',\\;\\; ');
     }
@@ -2052,6 +2077,56 @@ const Engine = (() => {
   }
 
   const PENDING = Symbol('pending');
+  const EQS = Symbol('equations');                  // equation blocks waiting for solve()
+
+  /**
+   * An equation block: "left = right" with names that aren't defined yet (R.A + R.B = F, R.B*L − F*a = 0).
+   * It is shown, not evaluated, and collected for a later "R.A, R.B := solve() =". A plain name on the left
+   * (F = 15'kN), "= 'unit", "to unit" and chains with two "=" keep their usual meaning.
+   */
+  function equationOf(src, scope) {
+    if (/:=/.test(src) || !/=/.test(src)) return null;
+    let depth = 0, at = -1, len = 1, count = 0, q = false;
+    for (let i = 0; i < src.length; i++) {
+      const c = src[i];
+      if (c === '"') q = !q;
+      if (q) continue;
+      if (c === '(' || c === '[') depth++;
+      else if (c === ')' || c === ']') depth--;
+      else if (depth === 0 && c === '=') {
+        if ('<>!'.includes(src[i - 1] || '')) continue;
+        count++;
+        if (at < 0) { at = i; len = src[i + 1] === '=' ? 2 : 1; }
+        if (src[i + 1] === '=') i++;
+      }
+    }
+    if (count !== 1) return null;
+    const L = src.slice(0, at).trim(), R = src.slice(at + len).trim();
+    if (!L || !R || /^'/.test(R) || /\s(to|in)\s/.test(' ' + R + ' ')) return null;
+    // f(x) = …, A[k] = …: definitions. A plain name assigns (F = 15'kN), unless it already has a value and the
+    // right side holds unknowns: F = m*g with F known is an equation for m.
+    if (/^[A-Za-z_\u0370-\u03FF][A-Za-z0-9_.\u0370-\u03FF]*\s*(\([^()]*\)|\[[^\]]*\])$/.test(L)) return null;
+    let l, r;
+    try { l = math.parse(Pre.parse(L).expr); r = math.parse(Pre.parse(R).expr); } catch (e) { return null; }
+    if (l.type === 'SymbolNode' && !scope.has(l.name)) return null;
+    const unknowns = [];
+    for (const n of [l, r]) n.traverse((x, path) => {
+      if (x.type !== 'SymbolNode' || path === 'fn') return;
+      const name = x.name;
+      if (scope.has(name) || unknowns.includes(name) || name in math) return;
+      if (!x.__bare && Units.isUnit(name)) return;                                // 5 b, 3 m/s: units
+      unknowns.push(name);
+    });
+    if (!unknowns.length) return null;
+    const eqs = [...(scope.get(EQS) || []), { L, R, unknowns }];
+    scope.set(EQS, eqs);
+    const list = unknowns.map(pretty).join(', '), all = [...new Set(eqs.flatMap(e => e.unknowns))].map(pretty).join(', ');
+    return {
+      tex: `${Tex.expr(l, scope, unknowns)} \\boldsymbol{=} ${Tex.expr(r, scope, unknowns)}`,
+      value: undefined, st: { kind: 'equation', show: false, unknowns, src },
+      note: `Equation · unknowns: ${list} · ${eqs.length} so far, solve them below with ${all} := solve() =`,
+    };
+  }
   function resolvePending(scope) {
     let list = scope.get(PENDING);
     if (!list || !list.length) return;
@@ -2126,6 +2201,8 @@ const Engine = (() => {
       try { return evalSolve(sv, scope); }
       catch (err) { return { error: explainError(err, null, scope), st: { kind: 'solve' } }; }
     }
+    const eq = equationOf(src, scope);
+    if (eq) return eq;
     try {
       st = Pre.parse(src);
       node = math.parse(st.expr);
@@ -2169,10 +2246,11 @@ const Engine = (() => {
   function run(blocks) {
     const scope = new Map();
     const results = new Map();
-    const order = sheetOrder(blocks.filter(b => b.type === 'math' || b.type === 'plot' || b.type === 'find'));
+    const order = sheetOrder(blocks.filter(b => b.type === 'math' || b.type === 'plot' || b.type === 'find' || b.type === 'heading'));
     const maths = order.filter(b => b.type === 'math').map(b => b.src);
     let above = 0;
     for (const b of order) {
+      if (b.type === 'heading') { scope.delete(EQS); continue; }      // a heading starts a new set of equations
       if (b.type === 'math') above++;
       results.set(b.id, b.type === 'plot' ? Plot.compute(b.src, scope, maths, above)
         : b.type === 'find' ? Find.compute(b.id, b.src, maths, above, job => drawFind(b.id, job)) : evalOne(b.src, scope));
@@ -2206,6 +2284,7 @@ const Engine = (() => {
     const scope = new Map();
     for (const b of sheetOrder(blocks)) {
       if (b.id === id) break;
+      if (b.type === 'heading') scope.delete(EQS);
       if (b.type === 'math') evalOne(b.src, scope);
     }
     return scope;
@@ -2984,7 +3063,7 @@ function updateLive() {
   }
   let html;
   try { html = katex.renderToString(tex, KOPTS); } catch (e) { html = escHtml(tex); }
-  const dim = st.kind === 'func' ? 'function' : st.kind === 'solve' ? 'system of equations' : Engine.dimName(v);
+  const dim = st.kind === 'func' ? 'function' : st.kind === 'solve' ? 'system of equations' : st.kind === 'equation' ? 'equation' : Engine.dimName(v);
   box.innerHTML = html + `<span class="lv-dim">[${escHtml(dim)}]</span>` +
     (r.note ? `<div class="lv-note">ⓘ ${escHtml(r.note)}</div>` : '');
 }
@@ -6195,7 +6274,7 @@ const I18N = (() => {
     frequency: 'częstotliwość', data: 'dane', 'data rate': 'przepływność', temperature: 'temperatura',
     'electric current': 'prąd', voltage: 'napięcie', density: 'gęstość', 'stiffness / line load': 'sztywność / obciążenie liniowe',
     'torque per angle': 'moment na kąt', 'mass moment of inertia': 'masowy moment bezwładności',
-    dimensionless: 'bezwymiarowa', function: 'funkcja', 'system of equations': 'układ równań', number: 'liczba',
+    dimensionless: 'bezwymiarowa', function: 'funkcja', 'system of equations': 'układ równań', number: 'liczba', equation: 'równanie',
   };
   const dim = s => DIM[s] || s;
 
@@ -6444,6 +6523,14 @@ const I18N = (() => {
     [/^Circular definition: (.+) uses itself\. Give (.+) a value earlier on the sheet first$/, 'Definicja cykliczna: $1 używa samej siebie. Najpierw nadaj $2 wartość wyżej w arkuszu'],
     [/^Circular definition: (.+)\. One of them needs a value that doesn't depend on the others$/, 'Definicja cykliczna: $1. Jedna z tych wielkości musi mieć wartość niezależną od pozostałych'],
     [/^Depends on a circular definition: (.+)$/, 'Zależy od definicji cyklicznej: $1'],
+    [/^Equation · unknowns: (.+) · (\d+) so far, solve them below with (.+) := solve\(\) =$/, 'Równanie · niewiadome: $1 · równań: $2, rozwiąż je niżej przez $3 := solve() ='],
+    [/^solve\(\) found no equations above it\..*$/, 'solve() nie znalazło równań nad sobą. Wpisz każde równanie w osobnym bloku wyżej, np. R.A + R.B = F, a potem R.A, R.B := solve() ='],
+    [/^Found (\d+) equations? for (\d+) unknowns?: (.+)$/, 'Znaleziono równań: $1, niewiadomych: $2 ($3). Liczby muszą się zgadzać'],
+    [/^The equations also contain (.+): define (?:it|them) above or list (?:it|them) before := solve\(\)$/, 'Równania zawierają też $1: zdefiniuj wyżej albo dopisz przed := solve()'],
+    [/^(.+) (?:does|do) not appear in the equations above$/, '$1 nie występuje w równaniach powyżej'],
+    [/^(\d+) equations? for (\d+) unknowns?: the counts must match$/, 'Równań: $1, niewiadomych: $2 — liczby muszą się zgadzać'],
+    [/^No solution found: the solver did not converge \(check the equations\)$/, 'Nie znaleziono rozwiązania: obliczenia nie zbiegają się (sprawdź równania)'],
+    [/^The equations are dependent, or an unknown does not appear in them$/, 'Równania są zależne albo któraś niewiadoma w nich nie występuje'],
     [/^Undefined variable (.+): it is not defined anywhere on the sheet$/, 'Niezdefiniowana zmienna $1: nie ma jej nigdzie w arkuszu'],
     [/^Undefined variable (.+)$/, 'Niezdefiniowana zmienna $1'],
     [/^Undefined function (.+)$/, 'Nieznana funkcja $1'],
@@ -6583,6 +6670,7 @@ const I18N = (() => {
     <tr><td>🔎 Szukaj</td><td>Wstaw pod wynikiem, żeby znaleźć dane, przy których wynik się mieści. Sprawdzaj: <code>z.1 = 20..45</code>, <code>m.n = 2; 2,5; 3'mm</code>. Szukaj: <code>ε.α = 1,3..1,5</code>, <code>S.H &gt;= 1</code>. Wartości razem: <code>materiał: σ.Hlim; σ.Flim; HB</code>, potem <code>C45: 590; 200; 185</code> w każdym wierszu. „Użyj” wpisuje wiersz do arkusza</td></tr>
     <tr><td>Wzory empiryczne</td><td>Gdy wynik ma ułamkowe potęgi jednostek (np. ∛MPa), wzór jest traktowany jako empiryczny: dostajesz samą liczbę i szarą uwagę. Jednostkę nadasz przez = 'jednostka na końcu</td></tr>
     <tr><td>a, b := solve(…) =</td><td>Układ równań: <code>R.A, R.B := solve(R.A + R.B = P; R.A*a = R.B*b) =</code></td></tr>
+    <tr><td>R.A + R.B = F · solve()</td><td>Równania w osobnych blokach: wiersz z <code>=</code> i nazwami, których jeszcze nie ma, jest równaniem (także <code>F = m*g</code>, gdy F jest znane). Pod nimi <code>R.A, R.B := solve() =</code> rozwiązuje równania nad sobą (od poprzedniego solve() albo nagłówka). Wartości trafiają do nazw, w dowolnej kolejności</td></tr>
     <tr><td>sum(e, k, 1, n)</td><td>Suma po zakresie (i <code>product</code>), jak w SMath; jednostki zostają</td></tr>
     <tr><td>A[k, 2] := …</td><td>Jeden element tablicy (numeracja od 1, tablica rośnie sama)</td></tr>
     <tr><td>L := 100'mm ± 0.1</td><td>Odchyłki: <code>±</code>, <code>odch(50'mm, +0.025, -0.010)</code>, pola ISO 286 <code>50'mm H7</code>, pasowania <code>fit(50'mm, "H7/g6")</code> → luz min…max (metoda najgorszego przypadku)</td></tr>
