@@ -15,6 +15,8 @@ heading and plot blocks anywhere on a grid sheet, and they evaluate top-to-botto
 - **Polish keyboard friendly:** decimal comma outside function calls, `;` as the argument separator, and NumpadDecimal handling.
 - **Functions:** user functions, `solve`, range sums and products, matrices, tolerances and ISO 286 fits (`fit(50'mm, "H7/g6")`), and x–y plots.
 - **Find values:** a block that tries lists or ranges of inputs (`z.1 = 20..45`, `m.n = 2; 2,5; 3'mm`), recalculates the sheet and lists the combinations whose results fall in the range you want. Values that belong together, such as the strengths and hardness of a material, change as a set. One click writes a row into the sheet.
+- **Checks and tools:** `if(σ <= k; "OK"; "NOK") =` shows OK in green or NOK in red. Click a result to show it in another unit. The palette has templates (beam, shaft, bolt, fillet weld, cross-sections) and material constants, and names defined above are suggested while you type.
+- **Share and fold:** a link holds the whole sheet (compressed, nothing uploaded) and opens it in the online version. Sections fold under their heading; folded blocks are still calculated and printed.
 - **SMath Studio interop:** import and export of `.sm` worksheets, with equations, units, text, headings, plots and layout.
 - **Sheet and pages:** A4/A3/Letter page grid, page order, and print or PDF in a white report layout. Save HTML gives one self-contained file.
 - **Views:** 1 page (standard, fitted top to bottom), 2 pages side by side, or a free canvas. Pages are centred and fitted to the window width or height, and move side by side when you switch to 2 pages. Zoom with Ctrl+wheel, pan with the middle mouse button or Space+drag, and move between pages with PgUp/PgDn.
@@ -55,7 +57,7 @@ See [tests/README.md](tests/README.md) for what is covered.
 
 - The JavaScript API (`window.EngCalc`) and the sheet file format id (`"app": "EngCalc"`) keep their original names, so existing sheets still open.
 - Versions follow [Semantic Versioning](https://semver.org).
-- Sheets with a Find block need version 1.3.0 or newer; older versions leave that block out. Sets of linked values (materials) need 1.4.0. `ln`, `tg`, `arctg` and `if(condition; a; b)` need 1.5.0.
+- Sheets with a Find block need version 1.3.0 or newer; older versions leave that block out. Sets of linked values (materials) need 1.4.0. `ln`, `tg`, `arctg` and `if(condition; a; b)` need 1.5.0. Folded sections and share links need 1.6.0.
 - Version 1.0.0 is the first release under the MekCalc name.
 
 ## License

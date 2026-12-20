@@ -339,7 +339,41 @@
     background: var(--bar); border: 1px solid var(--border); border-radius: 8px;
     box-shadow: 0 10px 30px rgba(0,0,0,.35);
   }
-  #uhelp.open { display: block; }
+  #uhelp.open, #uconv.open { display: block; }
+  #uconv {
+    position: fixed; z-index: 20; display: none; min-width: 190px; max-height: 300px; overflow: auto; padding: 4px 0;
+    font-size: 13px; background: var(--bar); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  }
+  #uconv .uh-hd { padding: 3px 10px 5px; margin-bottom: 3px; color: var(--muted); font-size: 11px; border-bottom: 1px solid var(--border); }
+  #uconv .uc-it { display: flex; gap: 10px; justify-content: space-between; padding: 3px 10px; cursor: pointer; color: var(--bar-fg); }
+  #uconv .uc-it b { font-family: var(--mono); color: var(--unit); font-weight: 600; }
+  #uconv .uc-it i { font-style: normal; color: var(--muted); font-size: 11px; }
+  #uconv .uc-it.now b::after { content: ' ✓'; color: var(--res); }
+  #uconv .uc-it:hover { background: var(--ctl-on); }
+  #uconv .uc-edit { border-top: 1px solid var(--border); margin-top: 3px; padding-top: 5px; color: var(--muted); }
+  .blk.math .res.conv { cursor: pointer; border-radius: 3px; }
+  .blk.math .res.conv:hover { background: var(--ctl-on); }
+  /* OK / NOK checks */
+  .blk.chk-ok { background: rgba(31, 157, 85, .11); }
+  .blk.chk-nok { background: rgba(214, 69, 69, .13); }
+  .blk.chk-ok .res { color: #1f9d55; font-weight: 600; }
+  .blk.chk-nok .res { color: #d64545; font-weight: 600; }
+  /* collapsible sections */
+  .blk.heading .fold {
+    position: absolute; right: -28px; top: 4px; width: 18px; height: 22px; padding: 0; border: none; border-radius: 4px;
+    background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; opacity: .55;
+  }
+  .blk.heading:hover .fold, .blk.heading.is-folded .fold { opacity: 1; }
+  .blk.heading .fold:hover { background: var(--ctl-on); color: var(--fg); }
+  .blk.heading .fold-n { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 8px; }
+  .blk.folded { display: none; }
+  .gridmark {
+    position: absolute; width: 0; height: 21px; border-left: 2px solid var(--accent); pointer-events: none; z-index: 3;
+    animation: markblink 1.05s steps(1) infinite;
+  }
+  .gridmark::before { content: ''; position: absolute; left: -6px; top: 10px; width: 10px; border-top: 1px solid var(--accent); opacity: .5; }
+  @keyframes markblink { 50% { opacity: 0; } }
+  @media print { .gridmark { display: none !important; } }
   #uhelp .uh-hd { padding: 3px 10px 5px; margin-bottom: 3px; color: var(--muted); font-size: 11px; border-bottom: 1px solid var(--border); }
   #uhelp .uh-it {
     display: grid; grid-template-columns: 76px 1fr auto; gap: 8px; align-items: baseline;
@@ -465,25 +499,27 @@
     .bar, dialog, #wrap, #uhelp, .selbar, #palette { display: none !important; }
     #printView { display: block; }
     .blk { border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
-    .blk .grip, .blk .del { display: none !important; }
+    .blk .grip, .blk .del, .blk .fold, .blk .fold-n { display: none !important; }
+    .blk.chk-ok .res { color: #13753d !important; }
+    .blk.chk-nok .res { color: #b42318 !important; }
     .blk.has-err { border-color: #c00 !important; }
     .pv-noerr .blk.has-err { border-color: transparent !important; }
   }
 </style>
-<script type="application/json" id="engcalc-embedded">{"app":"EngCalc","version":"1.5.0","settings":{"decimals":4,"sci":10000000000,"trim":true,"paper":"A4","orient":"portrait","pageOrder":"across","customOrder":[],"showPages":true},"blocks":[{"type":"heading","x":20,"y":20,"src":"Przykład: wałek obciążony siłą"},{"type":"text","x":20,"y":80,"src":"Dane: siła, odległości od podpór, naprężenie dopuszczalne na zginanie"},{"type":"math","x":20,"y":120,"src":"F := 6'kN"},{"type":"math","x":130,"y":120,"src":"a := 200'mm"},{"type":"math","x":260,"y":120,"src":"b := 300'mm"},{"type":"math","x":390,"y":120,"src":"k.g := 90'MPa"},{"type":"heading","x":20,"y":160,"src":"Reakcje podpór"},{"type":"math","x":20,"y":220,"src":"R.A, R.B := solve(R.A + R.B = F; R.A*a = R.B*b) ="},{"type":"heading","x":20,"y":300,"src":"Moment gnący"},{"type":"math","x":20,"y":360,"src":"M.g(x) := (x \u003c= a ? R.A*x : R.A*x - F*(x - a))"},{"type":"plot","x":20,"y":440,"src":"{\"y\": [\"M.g(x) to N*m\"], \"x\": \"x\", \"from\": \"0'mm\", \"to\": \"a + b\", \"auto\": false, \"xunit\": \"mm\", \"size\": \"M\", \"n\": 200}"},{"type":"math","x":20,"y":750,"src":"M.max := M.g(a) to N*m ="},{"type":"heading","x":20,"y":790,"src":"Średnica wałka"},{"type":"math","x":20,"y":850,"src":"d.min := nthRoot(32*M.max/(π*k.g); 3) to mm ="},{"type":"text","x":20,"y":1020,"src":"Przyjęta średnica i naprężenie"},{"type":"math","x":20,"y":1060,"src":"d := 45'mm"},{"type":"math","x":140,"y":1060,"src":"σ.g := 32*M.max/(π*d^3) to MPa ="},{"type":"text","x":20,"y":1110,"src":"Zapas względem naprężenia dopuszczalnego (powinien być co najmniej 1)"},{"type":"math","x":20,"y":1150,"src":"X := k.g/σ.g ="},{"type":"text","x":20,"y":1200,"src":"Dobór średnicy: które wymiary spełniają warunek"},{"type":"find","x":20,"y":1240,"src":"{\"vary\": [\"d = 35..60 step 5'mm\"], \"want\": [\"σ.g \u003c= 90'MPa\"], \"show\": \"all\", \"rows\": 12}"},{"type":"heading","x":20,"y":1490,"src":"Pasowanie koła na wałku"},{"type":"math","x":20,"y":1550,"src":"fit(45'mm; \"H7/k6\") ="}],"docId":"przyklad-walek","savedAt":1}</script>
+<script type="application/json" id="engcalc-embedded">{"app":"EngCalc","version":"1.6.0","settings":{"decimals":4,"sci":10000000000,"trim":true,"paper":"A4","orient":"portrait","pageOrder":"across","customOrder":[],"showPages":true},"blocks":[{"type":"heading","x":20,"y":20,"src":"Przykład: wałek obciążony siłą"},{"type":"text","x":20,"y":80,"src":"Dane: siła, odległości od podpór, naprężenie dopuszczalne na zginanie"},{"type":"math","x":20,"y":120,"src":"F := 6'kN"},{"type":"math","x":130,"y":120,"src":"a := 200'mm"},{"type":"math","x":260,"y":120,"src":"b := 300'mm"},{"type":"math","x":390,"y":120,"src":"k.g := 90'MPa"},{"type":"heading","x":20,"y":160,"src":"Reakcje podpór"},{"type":"math","x":20,"y":220,"src":"R.A, R.B := solve(R.A + R.B = F; R.A*a = R.B*b) ="},{"type":"heading","x":20,"y":300,"src":"Moment gnący"},{"type":"math","x":20,"y":360,"src":"M.g(x) := (x \u003c= a ? R.A*x : R.A*x - F*(x - a))"},{"type":"plot","x":20,"y":440,"src":"{\"y\": [\"M.g(x) to N*m\"], \"x\": \"x\", \"from\": \"0'mm\", \"to\": \"a + b\", \"auto\": false, \"xunit\": \"mm\", \"size\": \"M\", \"n\": 200}"},{"type":"math","x":20,"y":750,"src":"M.max := M.g(a) to N*m ="},{"type":"heading","x":20,"y":790,"src":"Średnica wałka"},{"type":"math","x":20,"y":850,"src":"d.min := nthRoot(32*M.max/(π*k.g); 3) to mm ="},{"type":"text","x":20,"y":1020,"src":"Przyjęta średnica i naprężenie"},{"type":"math","x":20,"y":1060,"src":"d := 45'mm"},{"type":"math","x":140,"y":1060,"src":"σ.g := 32*M.max/(π*d^3) to MPa ="},{"type":"text","x":20,"y":1110,"src":"Zapas względem naprężenia dopuszczalnego (powinien być co najmniej 1)"},{"type":"math","x":20,"y":1150,"src":"X := k.g/σ.g ="},{"type":"text","x":20,"y":1200,"src":"Dobór średnicy: które wymiary spełniają warunek"},{"type":"find","x":20,"y":1240,"src":"{\"vary\": [\"d = 35..60 step 5'mm\"], \"want\": [\"σ.g \u003c= 90'MPa\"], \"show\": \"all\", \"rows\": 12}"},{"type":"heading","x":20,"y":1490,"src":"Pasowanie koła na wałku"},{"type":"math","x":20,"y":1550,"src":"fit(45'mm; \"H7/k6\") ="}],"docId":"przyklad-walek","savedAt":1}</script>
 </head>
 <body>
 <header class="bar" id="bar">
   <div class="row">
-    <div class="brand" title="MekCalc v1.5.0"><div><span>∑</span> MekCalc <small class="ver">v1.5</small></div><span id="status" class="status" aria-live="polite"></span></div>
+    <div class="brand" title="MekCalc v1.6.0"><div><span>∑</span> MekCalc <small class="ver">v1.6</small></div><span id="status" class="status" aria-live="polite"></span></div>
     <div class="grp" data-cap="Edit">
       <button id="undo" class="ico" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
     </div>
     <div class="grp seg" id="insMode" role="group" aria-label="Insert block type" data-cap="Insert">
-      <button data-mode="math" class="on" title="Click on the grid to insert a math block">𝑥 Math</button>
+      <button data-mode="math" class="on" title="Math block: click on the grid and type, or double-click">𝑥 Math</button>
       <button data-mode="text" title="Text / comment block (or type &quot; first in a new block)">¶ Text</button>
       <button data-mode="heading" title="Section heading (or type # first in a new block)">H Heading</button>
-      <button data-mode="plot" title="x–y plot block: click on the grid to place it">📈 Plot</button>
+      <button data-mode="plot" title="x–y plot block: double-click on the grid to place it">📈 Plot</button>
       <button data-mode="find" title="Find values: try ranges of inputs and list those whose results fit. Place it below the result">🔎 Find</button>
     </div>
     <div class="grp" data-cap="Arrange">
@@ -503,7 +539,7 @@
       <button id="exportSm" title="Export this sheet as an SMath Studio worksheet (.sm)">⤒ Export .sm</button>
     </div>
     <div class="grp" data-cap="Share">
-      <button id="saveHtml" title="Save one HTML file with this sheet inside (optionally working offline)">🌐 HTML</button>
+      <button id="saveHtml" title="Share: save one HTML file with this sheet inside, or copy a link to it">🌐 HTML</button>
       <button id="print" title="Print or save as PDF (white report layout)">🖨 Print / PDF</button>
     </div>
   </div>
@@ -578,6 +614,8 @@
     <tr><td>t.1 · sigma.max</td><td>Dot subscripts → t₁, σ<sub>max</sub>; Greek names render as symbols</td></tr>
     <tr><td>7,5 · min(a; b)</td><td>Decimal comma becomes a point; separate arguments with <code>, </code> (comma + space) or <code>;</code></td></tr>
     <tr><td>" / #</td><td>Typed first in a new block → Text / Heading block</td></tr>
+    <tr><td>Click · double-click</td><td>A click on empty grid marks the spot; start typing there (or press Enter) to open a block. A double-click opens one at once</td></tr>
+    <tr><td>Ctrl+G</td><td>Turns the letter before the cursor into Greek and back: s → σ, t → τ, a → α, w → ω, f → φ, q → θ, D → Δ (Mathcad keys)</td></tr>
     <tr><td>Enter</td><td>Commit and open a new block below (Shift+Enter = newline in text)</td></tr>
     <tr><td>Tab · Shift+Tab</td><td>Next / previous block on the same row; at the end of a row, Tab opens a new block to the right, or goes down to the next line when the row is full. It stays on the current page</td></tr>
     <tr><td>Snap · ⇅ Tidy</td><td>Dragged blocks snap to neighbours' columns and rows (Alt = free) and push covered blocks down. Tidy arranges rows and columns evenly, keeping the order</td></tr>
@@ -601,7 +639,12 @@
     <tr><td>sum(e, k, 1, n)</td><td>Range sum (and <code>product</code>), like SMath; units are kept</td></tr>
     <tr><td>A[k, 2] := …</td><td>Set one element of a table (1-based, grows as needed); long tables show first/last rows</td></tr>
     <tr><td>Export SMath</td><td>Writes an SMath Studio .sm file (equations, units, results, text, plots). Solve blocks become text + values</td></tr>
-    <tr><td>Save HTML</td><td>One HTML file with the app and this sheet inside; “Works offline” also packs the math libraries</td></tr>
+    <tr><td>✓ check</td><td><code>if(σ.g &lt;= k.g; "OK"; "NOK") =</code> shows OK in green or NOK in red (a comparison like <code>σ.g &lt;= k.g =</code> too)</td></tr>
+    <tr><td>Click a result</td><td>Pick another unit for it (writes <code>to unit</code> into the formula; Ctrl+Z undoes). “Edit the formula” opens it</td></tr>
+    <tr><td>Templates · Constants</td><td>Palette: ready blocks for a beam, shaft, bolt, weld and cross-sections, inserted below the sheet; values of g, E, G, ρ for common materials</td></tr>
+    <tr><td>Names</td><td>While typing a formula, names defined above are suggested (Tab inserts)</td></tr>
+    <tr><td>▾ next to a heading</td><td>Folds the section (up to the next heading) to keep long sheets short. Folded blocks are still calculated and printed</td></tr>
+    <tr><td>Save HTML</td><td>One HTML file with the app and this sheet inside; “Works offline” also packs the math libraries. “Copy link” puts the whole sheet into a link to the online version (nothing is uploaded)</td></tr>
     <tr><td>L := 100'mm ± 0.1</td><td>Odchyłki (deviations): symetryczne <code>±</code>, dowolne <code>odch(50'mm, +0.025, -0.010)</code>, pola ISO 286 <code>50'mm H7</code> / <code>fit(50'mm, "g6")</code>, pasowania <code>fit(50'mm, "H7/g6")</code> → luz min…max. Odchyłki przechodzą przez obliczenia metodą najgorszego przypadku; wynik pokazuje wymiary graniczne. Odczyt: <code>nom, upper, lower, es, ei, IT</code></td></tr>
     <tr><td>Ctrl+P</td><td>Print / PDF dialog: page order (→ then ↓, ↓ then →, or custom), header, page numbers</td></tr>
   </table>
@@ -610,12 +653,14 @@
 </dialog>
 
 <dialog id="saveDlg">
-  <h2>Save as one HTML file</h2>
-  <p style="margin:0 0 6px">The file contains the app and this sheet. Open it in any browser; your edits there autosave.</p>
+  <h2>Share this sheet</h2>
+  <p style="margin:0 0 6px">An HTML file contains the app and this sheet. Open it in any browser; your edits there autosave.
+  A link holds the sheet itself (nothing is uploaded) and opens it in the online version.</p>
   <form method="dialog" class="pform">
     <div class="pbtns" style="justify-content:flex-start;flex-wrap:wrap">
       <button value="offline" class="primary" title="Includes mathjs, KaTeX and fonts (about 1.5 MB)">Works offline (≈1.5 MB)</button>
       <button value="online" title="Small file; needs internet the first time it opens">Small (needs internet)</button>
+      <button value="link" title="Copy a link that opens this sheet in the online version">🔗 Copy link</button>
       <button value="cancel">Cancel</button>
     </div>
   </form>
@@ -666,7 +711,7 @@
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 // Clean copy of this page for "Save HTML" (taken before the app renders anything into it).
 const PRISTINE_HTML = '<!doctype html>\n' + document.documentElement.outerHTML
   .replace(/^<html[^>]*>/, '<html lang="en" data-theme="dark">');
@@ -1522,6 +1567,7 @@ const Tex = (() => {
     if (v && v.isTol) return tolTex(v);
     if (typeof v === 'number') return fmtNum(v);
     if (typeof v === 'boolean') return `\\text{${v}}`;
+    if (typeof v === 'string') return `\\text{${v.replace(/[\\{}$&#^_%~]/g, '')}}`;
     if (typeof v === 'function') return '\\text{function}';
     if (v.isUnit) {
       const s = math.format(v, { precision: 14 });
@@ -1563,6 +1609,11 @@ const Tex = (() => {
       // Piecewise: nested (c ? a : (d ? b : e)) → one compact cases block, like SMath's if-chains.
       const strip = n => { while (n && n.type === 'ParenthesisNode') n = n.content; return n; };
       if (node.type === 'ParenthesisNode' && strip(node).type === 'ConditionalNode') return strip(node).toTex(options);
+      // A check, if(test; "OK"; "NOK"): just the test in brackets, the result follows as OK / NOK.
+      const isStr = n => { n = strip(n); return n && n.type === 'ConstantNode' && typeof n.value === 'string'; };
+      if (node.type === 'ConditionalNode' && isStr(node.trueExpr) && isStr(node.falseExpr)) {
+        return `\\left[\\,${strip(node.condition).toTex(options)}\\,\\right]`;
+      }
       if (node.type === 'ConditionalNode') {
         const rows = [];
         let n = node;
@@ -2099,7 +2150,7 @@ function sampleBlocks() {
     ['heading', 40, 30, 'Shaft & Beam Check: bending, torsion, deflection'],
     ['text', 40, 75, "Simply supported shaft of span L with a central load F, transmitting power P at speed n. " +
       "Units are typed SMath-style with an apostrophe (15'kN) or a space (15 kN). Blocks evaluate page by page, then top→bottom, " +
-      "left→right. Drag one to change the order. Click anywhere on the grid to add a block."],
+      "left→right. Drag one to change the order. Click anywhere on the grid and type to add a block (or double-click)."],
     ['heading', 40, 170, '1. Input data'],
     ['math', 40, 220, "F := 4'kN"], ['math', 280, 220, "L := 1.2'm"], ['math', 520, 220, "d := 60'mm"],
     ['math', 40, 270, "E := 210'GPa"], ['math', 280, 270, "P := 7,5'kW"], ['math', 520, 270, "n := 1450'rpm"],
@@ -2115,20 +2166,21 @@ function sampleBlocks() {
     ['math', 40, 835, 'tau.t := T / (pi * d^3 / 16) to MPa ='],
     ['math', 40, 900, 'sigma.red := sqrt(sigma.b^2 + 3 * tau.t^2) to MPa ='],
     // ---- page 2 (A4 portrait page height ≈ 994 px) ----
-    ['math', 40, 1020, 'S := k.allow / sigma.red ='],
+    ['math', 40, 1020, 'S := k.allow / sigma.red ='], ['math', 360, 1020, 'stress := if(sigma.red <= k.allow; "OK"; "NOK") ='],
     ['text', 40, 1075, 'Safety factor against the allowable stress; S > 1.5 is fine for this case.'],
     ['heading', 40, 1130, '4. Mid-span deflection'],
     ['math', 40, 1180, 'I := pi * d^4 / 64 to mm^4 ='],
     ['math', 40, 1240, 'delta.max := F * L^3 / (48 * E * I) to mm ='],
-    ['heading', 40, 1310, '5. Units, time & data'],
-    ['math', 40, 1360, "t.1 := 1'min 14's"], ['math', 300, 1360, "s.1 := 55,8'MB"],
-    ['math', 40, 1410, "t.2 := 21's"], ['math', 300, 1410, "s.2 := 67.3'MB"],
-    ['math', 40, 1470, 'D := (s.2 / t.2) / (s.1 / t.1) ='], ['math', 360, 1470, 'v.1 := s.1 / t.1 to MB/s ='],
-    ['text', 40, 1540, 'Dimensional check: the next line adds a length to a time, so it is flagged in red.'],
-    ['math', 40, 1580, "bad := 1'm + 14's ="],
-    ['heading', 40, 1640, '6. Bending moment along the shaft'],
-    ['math', 40, 1690, 'M.g(x) := F / 2 * min(x, L - x)'],
-    ['plot', 40, 1740, JSON.stringify({ y: ['M.g(x) to kN*m'], x: 'x', from: '0', to: 'L', xunit: 'm', size: 'S', n: 200 })],
+    ['math', 40, 1300, 'f.allow := L / 500 to mm ='], ['math', 360, 1300, 'deflection := if(delta.max <= f.allow; "OK"; "NOK") ='],
+    ['heading', 40, 1370, '5. Units, time & data'],
+    ['math', 40, 1420, "t.1 := 1'min 14's"], ['math', 300, 1420, "s.1 := 55,8'MB"],
+    ['math', 40, 1470, "t.2 := 21's"], ['math', 300, 1470, "s.2 := 67.3'MB"],
+    ['math', 40, 1530, 'D := (s.2 / t.2) / (s.1 / t.1) ='], ['math', 360, 1530, 'v.1 := s.1 / t.1 to MB/s ='],
+    ['text', 40, 1600, 'Dimensional check: the next line adds a length to a time, so it is flagged in red.'],
+    ['math', 40, 1640, "bad := 1'm + 14's ="],
+    ['heading', 40, 1700, '6. Bending moment along the shaft'],
+    ['math', 40, 1750, 'M.g(x) := F / 2 * min(x, L - x)'],
+    ['plot', 40, 1800, JSON.stringify({ y: ['M.g(x) to kN*m'], x: 'x', from: '0', to: 'L', xunit: 'm', size: 'S', n: 200 })],
   ];
   return B.map(([type, x, y, src]) => ({ id: uid(), type, x, y, src }));
 }
@@ -2160,11 +2212,14 @@ function undo() {
   syncSettingsUI(); refresh(); setStatus('Undone');
 }
 
+/** A block as written to files and links (folded sections stay folded). */
+function outBlock({ type, x, y, src, fold }) { return fold ? { type, x, y, src, fold: true } : { type, x, y, src }; }
 function validateSheet(o) {
   if (!o || !Array.isArray(o.blocks)) throw new Error('This file is not a MekCalc sheet (missing "blocks").');
   const blocks = o.blocks
     .filter(b => b && ['math', 'text', 'heading', 'plot', 'find'].includes(b.type) && typeof b.src === 'string')
-    .map(b => ({ id: uid(), type: b.type, x: snap(+b.x || 0), y: snap(+b.y || 0), src: b.src }));
+    .map(b => ({ id: uid(), type: b.type, x: snap(+b.x || 0), y: snap(+b.y || 0), src: b.src,
+      ...(b.type === 'heading' && b.fold === true ? { fold: true } : {}) }));
   const s = { ...DEFAULT_SETTINGS, ...(o.settings || {}) };
   s.decimals = [2, 3, 4, 6].includes(+s.decimals) ? +s.decimals : 4;
   s.sci = Number.isFinite(+s.sci) ? +s.sci : 1e6;
@@ -2270,6 +2325,12 @@ function renderAll() {
       const r = results.get(b.id);
       if (r && r.tex) renderTex(view, r.tex);
       else view.innerHTML = `<span class="raw">${escHtml(b.src)}</span>`;
+      if (r && !r.error && r.st && r.st.show !== false && view.querySelector('.res')) {
+        const v = r.value, chk = typeof v === 'string' ? (/^ok$/i.test(v) ? 'ok' : /^nok$/i.test(v) ? 'nok' : '')
+          : typeof v === 'boolean' && (r.st.show || r.st.kind === 'expr') ? (v ? 'ok' : 'nok') : '';
+        if (chk) el.classList.add('chk-' + chk);
+        if (UnitConv.can(b, r)) { const rs = view.querySelector('.res'); rs.classList.add('conv'); rs.title = 'Click to show it in another unit'; }
+      }
       if (r && r.error) { el.classList.add('has-err'); msg.textContent = '⚠ ' + r.error; }
       else if (r && r.note) {
         // Notes are a small ⓘ (text on hover) so they never widen the block or push the layout.
@@ -2283,17 +2344,63 @@ function renderAll() {
       (b.type === 'plot' ? Plot : Find).render(view, r);
       if (r && r.error) { el.classList.add('has-err'); msg.textContent = '⚠ ' + r.error; }
     } else if (b.type === 'text') view.innerHTML = richText(b.src);
-    else view.textContent = b.src;
+    else {
+      view.textContent = b.src;
+      el.insertAdjacentHTML('afterbegin', '<button class="fold" tabindex="-1" title="Fold / unfold this section">▾</button>');
+    }
     frag.appendChild(el);
     els.set(b.id, el);
   }
   canvas.appendChild(frag);
+  applyFolds();
   wrapLongFormulas();
   if (typeof selected !== 'undefined') {
     for (const id of [...selected]) if (!els.has(id)) selected.delete(id);
     applySelClasses();
   }
   sizeCanvas();
+}
+
+/** Folded sections: the blocks after a folded heading (up to the next heading) are hidden, and what follows
+ *  on the same page moves up. Only the view changes: everything is still calculated, and printed. */
+function applyFolds() {
+  const list = ordered(), g = Pages.geom();
+  for (let i = 0; i < list.length; i++) {
+    const h = list[i];
+    if (h.type !== 'heading' || !h.fold) continue;
+    const hidden = [];
+    let j = i + 1;
+    for (; j < list.length && list[j].type !== 'heading'; j++) hidden.push(list[j]);
+    const hel = els.get(h.id);
+    if (!hel) continue;
+    hel.classList.add('is-folded');
+    hel.querySelector('.fold').textContent = '▸';
+    hel.querySelector('.view').insertAdjacentHTML('beforeend',
+      `<span class="fold-n">${hidden.length} ${hidden.length === 1 ? 'block' : 'blocks'} folded</span>`);
+    const shown = hidden.filter(b => editing && editing.id === b.id);
+    for (const b of hidden) if (!shown.includes(b)) { const e = els.get(b.id); if (e) e.classList.add('folded'); }
+    const next = list[j];
+    if (!next || shown.length || !hidden.length) continue;
+    const [hc, hr] = Pages.cellOf(h, g), [nc, nr] = Pages.cellOf(next, g);
+    if (nc !== hc || nr !== hr) continue;
+    const shift = next.y - Math.min(...hidden.map(b => b.y));
+    if (shift <= 0) continue;
+    for (const b of sheet.blocks) {
+      const [c, rr] = Pages.cellOf(b, g);
+      const e = els.get(b.id);
+      if (!e || c !== hc || rr !== hr || b.y < next.y) continue;
+      const total = (+e.dataset.shift || 0) + shift;
+      e.dataset.shift = total;
+      e.style.transform = `translateY(${-total}px)`;
+    }
+  }
+}
+function toggleFold(id) {
+  const b = find(id);
+  if (!b || b.type !== 'heading') return;
+  if (editing) commitEdit();
+  if (b.fold) delete b.fold; else b.fold = true;
+  renderAll(); sizeCanvas(); save();
 }
 
 /** A long search moved on in the background: redraw just that block. */
@@ -2768,6 +2875,7 @@ function updateLive() {
 }
 
 function startEdit(id, snap0) {
+  clearMark();
   if (selected.size) clearSelection();
   const b = find(id), el = els.get(id);
   if (!b || !el) return;
@@ -2842,8 +2950,30 @@ function onEdInput(e) {
     editing = null;
     renderAll();
     startEdit(b.id, snap0);
+    if (editing) editing.input.focus({ preventScroll: true });   // at once: the next key is typed into it
     return;
   }
+  autoSize(inp);
+  onLiveChange();
+  UnitHelper.update(inp);
+}
+
+/* Ctrl+G: the letter before the cursor (or the selected letters) becomes Greek, and back again, like Mathcad:
+ * a→α b→β g→γ d→δ e→ε z→ζ h→η q→θ j→ϑ i→ι k→κ l→λ m→μ n→ν x→ξ p→π r→ρ s→σ t→τ u→υ f→φ c→χ y→ψ w→ω, capitals too. */
+const GREEK_KEYS = (() => {
+  const lo = 'aαbβgγdδeεzζhηqθjϑiιkκlλmμnνxξoοpπrρsσtτuυfφcχyψwω';
+  const up = 'AΑBΒGΓDΔEΕZΖHΗQΘIΙKΚLΛMΜNΝXΞOΟPΠRΡSΣTΤUΥFΦCΧYΨWΩ';
+  const m = new Map();
+  for (const t of [lo, up]) for (let i = 0; i < t.length; i += 2) { m.set(t[i], t[i + 1]); m.set(t[i + 1], t[i]); }
+  m.set('ς', 's');
+  return m;
+})();
+function toGreek(inp) {
+  let a = inp.selectionStart, z = inp.selectionEnd;
+  if (a === z) { if (!a || !GREEK_KEYS.has(inp.value[a - 1])) return; a--; }
+  const sw = [...inp.value.slice(a, z)].map(c => GREEK_KEYS.get(c) || c).join('');
+  const caret = inp.selectionStart === inp.selectionEnd;
+  inp.setRangeText(sw, a, z, caret ? 'end' : 'select');
   autoSize(inp);
   onLiveChange();
   UnitHelper.update(inp);
@@ -2863,6 +2993,9 @@ function onEdKey(e) {
   }
   if (e.key === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
     e.preventDefault(); tabMove(editing.id, e.shiftKey ? -1 : 1); return;
+  }
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyG') {
+    e.preventDefault(); toGreek(inp); return;
   }
   if (e.ctrlKey && (e.code === 'Space' || e.key === ' ') && b.type === 'math') {
     e.preventDefault(); UnitHelper.update(inp, true); return;
@@ -2992,7 +3125,7 @@ const UnitHelper = (() => {
     const caret = inp.selectionStart;
     if (caret !== inp.selectionEnd) { close(); return; }
     const ctx = context(inp.value.slice(0, caret), forced);
-    if (!ctx) { close(); return; }
+    if (!ctx) { varUpdate(inp, caret); return; }
 
     // After "to"/"in": work out the quantity being converted, so compatible units come first.
     let wantKey = null;
@@ -3032,8 +3165,48 @@ const UnitHelper = (() => {
     position(inp, ctx.start);
   }
 
+  // Names defined above the block being edited (as they were typed), for completion while typing a formula.
+  const RE_VAR = /(?:^|[^A-Za-z0-9_.'\u0370-\u03FF])([A-Za-z\u0370-\u03FF][A-Za-z0-9_.\u0370-\u03FF]*)$/;
+  function definedNames() {
+    const out = new Map();
+    for (const b of ordered()) {
+      if (editing && b.id === editing.id) break;
+      if (b.type !== 'math') continue;
+      const k = b.src.indexOf(':=');
+      if (k < 0) continue;
+      const r = results.get(b.id), v = r && !r.error ? r.value : undefined;
+      for (let lhs of b.src.slice(0, k).split(',')) {
+        lhs = lhs.trim();
+        const fm = /^([^\s(]+)\s*\(([^)]*)\)$/.exec(lhs);
+        if (fm) { out.set(fm[1], { sym: fm[1] + '(', name: `(${fm[2]})`, cat: 'function' }); continue; }
+        if (!/^[A-Za-z\u0370-\u03FF][A-Za-z0-9_.\u0370-\u03FF]*$/.test(lhs)) continue;
+        let val = '';
+        try { if (v != null && typeof v !== 'function' && !(v && v.isTol)) val = typeof v === 'string' ? v : math.format(v, { precision: 4 }); } catch (e) {}
+        out.set(lhs, { sym: lhs, name: val.length > 26 ? val.slice(0, 25) + '…' : val, cat: 'variable' });
+      }
+    }
+    return [...out.values()];
+  }
+  function varUpdate(inp, caret) {
+    const before = inp.value.slice(0, caret), after = inp.value.slice(caret);
+    const m = (before.split('"').length % 2) ? RE_VAR.exec(before) : null;     // not inside a "string"
+    // the right-hand side of a definition, or a line that only shows a result (not the name being defined)
+    if (!m || /^[A-Za-z0-9_.(\u0370-\u03FF]/.test(after) || !(/:=/.test(before) || !/:/.test(inp.value))) {
+      close(); return;
+    }
+    const t = m[1], tl = t.toLowerCase();
+    const all = definedNames();
+    if (all.some(v => v.sym === t || v.sym === t + '(')) { close(); return; }
+    const items = all.filter(v => v.sym.startsWith(t) || v.sym.toLowerCase().startsWith(tl)).slice(0, 12);
+    if (!items.length) { close(); return; }
+    st = { open: true, items, sel: -1, ctx: { kind: 'var', token: t, start: caret - t.length }, inp };
+    render();
+    position(inp, caret - t.length);
+  }
+  function catalogList() { return getCatalog(); }
+
   function render() {
-    const hint = st.ctx.kind === 'to' ? 'Convert to…' : 'Units';
+    const hint = st.ctx.kind === 'to' ? 'Convert to…' : st.ctx.kind === 'var' ? 'Defined above' : 'Units';
     box.innerHTML = `<div class="uh-hd">${hint} · Tab inserts · ↑↓ choose · Esc closes</div>` +
       st.items.map((u, i) =>
         `<div class="uh-it${u.ok ? ' ok' : ''}${i === st.sel ? ' sel' : ''}" data-i="${i}" role="option">` +
@@ -3073,7 +3246,125 @@ const UnitHelper = (() => {
     const it = e.target.closest('.uh-it');
     if (it) accept(+it.dataset.i);
   });
-  return { update, close, move, accept, get open() { return st.open; }, get sel() { return st.sel; } };
+  return { update, close, move, accept, catalog: catalogList, get open() { return st.open; }, get sel() { return st.sel; } };
+})();
+
+/* =====================================================================
+ * Click on a result to show it in another unit (rewrites "… to unit =" / "= 'unit").
+ * ===================================================================*/
+const UnitConv = (() => {
+  const box = document.createElement('div');
+  box.id = 'uconv';
+  box.setAttribute('role', 'listbox');
+  document.body.appendChild(box);
+  let cur = null;
+  const TO_TAIL = /\s+(?:to|in)\s+'?[A-Za-z_][A-Za-z0-9_^*/().\s-]*$/;
+  /** The block's source with its result shown in unit u, or null when it can't be changed safely. */
+  function withUnit(src, u) {
+    const s = src.trim();
+    const m = /^(.*\S)\s*=\s*'[^=']*$/.exec(s);
+    if (m && !/[:!<>=]$/.test(m[1])) return `${m[1]} = '${u}`;
+    if (!/=$/.test(s) || /(:=|==|<=|>=|!=)$/.test(s)) return null;
+    const core = s.slice(0, -1).trim().replace(TO_TAIL, '');
+    if (!core || /=\s*[-+]?\d/.test(core.replace(/:=|==|<=|>=|!=/g, ''))) return null;   // "K = K.1*K.2 = 1.3": a given value
+    return `${core} to ${u} =`;
+  }
+  function can(b, r) {
+    const v = r && r.value;
+    return !!(v && v.isUnit && !v.isTol && r.st && r.st.kind !== 'solve' && r.st.kind !== 'func' && withUnit(b.src, 'x'));
+  }
+  function open(id, anchor) {
+    const b = find(id), r = results.get(id);
+    if (!b || !can(b, r)) return false;
+    const key = Engine.dimKey(r.value, true);
+    const list = UnitHelper.catalog().filter(u => u.key === key);
+    if (list.length < 2) return false;
+    const now = (/(?:to|in)\s+'?(\S+)\s*=$/.exec(b.src.trim()) || /=\s*'(\S+)$/.exec(b.src.trim()) || [])[1];
+    box.innerHTML = '<div class="uh-hd">Show the result in…</div>' + list.map(u => {
+      let val = '';
+      try { val = math.format(r.value.to(u.sym.replace(/\bmin\b/g, 'minute')).toNumber(), { precision: 5 }); } catch (e) {}
+      return `<div class="uc-it${u.sym === now ? ' now' : ''}" data-u="${escHtml(u.sym)}"><b>${escHtml(u.sym)}</b><i>${escHtml(val)}</i></div>`;
+    }).join('') + '<div class="uc-it uc-edit" data-edit="1">✎ Edit the formula</div>';
+    box.classList.add('open');
+    cur = id;
+    const a = anchor.getBoundingClientRect();
+    const w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = Math.max(8, Math.min(a.left, innerWidth - w - 8)) + 'px';
+    box.style.top = (a.bottom + 4 + h > innerHeight - 8 ? Math.max(8, a.top - h - 4) : a.bottom + 4) + 'px';
+    return true;
+  }
+  function close() { box.classList.remove('open'); cur = null; }
+  box.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const it = e.target.closest('.uc-it');
+    const id = cur;
+    close();
+    if (!it || !id) return;
+    if (it.dataset.edit) { startEdit(id); return; }
+    const b = find(id);
+    const src = b && withUnit(b.src, it.dataset.u);
+    if (!src || src === b.src) return;
+    pushUndo();
+    b.src = src;
+    refresh();
+    setStatus('Shown in ' + it.dataset.u + ' (Ctrl+Z undoes)');
+  });
+  document.addEventListener('pointerdown', e => { if (cur && !box.contains(e.target)) close(); }, true);
+  document.addEventListener('keydown', e => { if (cur && e.key === 'Escape') close(); });
+  wrap.addEventListener('scroll', () => { if (cur) close(); });
+  return { open, close, can, withUnit };
+})();
+
+/* =====================================================================
+ * Share link: the whole sheet, compressed, in the address after "#s=". Nothing is uploaded.
+ * ===================================================================*/
+const ShareLink = (() => {
+  const ONLINE = 'https://jumpfly21.github.io/MekCalc/kalkulator.html';
+  const toB64u = bytes => {
+    let t = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) t += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(t).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  const fromB64u = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  async function pack(o) {
+    const stream = new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    return toB64u(new Uint8Array(await new Response(stream).arrayBuffer()));
+  }
+  async function unpack(t) {
+    const stream = new Blob([fromB64u(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return JSON.parse(await new Response(stream).text());
+  }
+  async function link() {
+    if (editing) commitEdit();
+    const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : ONLINE;
+    return base + '#s=' + await pack({ app: 'EngCalc', version: APP_VERSION, settings, blocks: sheet.blocks.map(outBlock) });
+  }
+  async function copy() {
+    let url;
+    try { url = await link(); } catch (e) { alert('Could not make the link: ' + e.message); return; }
+    const long = url.length > 8000 ? ' It is long: some chat apps cut long links, so for a big sheet send the HTML file instead.' : '';
+    try {
+      await navigator.clipboard.writeText(url);
+      setStatus(`Link copied (${url.length} characters). It opens this sheet in the online version.${long}`);
+    } catch (e) { prompt('Copy this link:' + long, url); }
+  }
+  async function openFromHash() {
+    const m = /^#s=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    let o;
+    try { o = validateSheet(await unpack(m[1])); }
+    catch (e) { alert('This link does not hold a readable sheet (it may have been cut off).'); return; }
+    if (sheet.blocks.length && !confirm('Open the sheet from the link? It replaces the current sheet (Undo brings it back).')) return;
+    if (editing) commitEdit();
+    pushUndo();
+    settings = o.settings; sheet.blocks = o.blocks;
+    selected.clear();
+    syncSettingsUI(); refresh(); wrap.scrollTo(0, 0);
+    setStatus('Opened the sheet from the link');
+  }
+  window.addEventListener('hashchange', openFromHash);
+  return { copy, link, openFromHash, pack, unpack };
 })();
 
 function ordered() { return sheetOrder(sheet.blocks); }
@@ -3200,6 +3491,8 @@ canvas.addEventListener('pointerdown', e => {
     return;
   }
   if (e.target.closest('.ed, .plot-ed, .find-use')) return;
+  const fold = e.target.closest('.blk.heading .fold');
+  if (fold) { e.preventDefault(); e.stopPropagation(); toggleFold(fold.parentElement.dataset.id); return; }
   const blkEl = e.target.closest('.blk');
   if (blkEl) {
     const id = blkEl.dataset.id;
@@ -3212,7 +3505,7 @@ canvas.addEventListener('pointerdown', e => {
     const p0 = canvasPoint(e);
     drag = {
       id, sx: e.clientX, sy: e.clientY, px: p0.x, py: p0.y, cx: e.clientX, cy: e.clientY, alt: e.altKey,
-      moved: false, snap: snapshot(), toggle: selectMode || additive,
+      moved: false, snap: snapshot(), toggle: selectMode || additive, res: e.target.closest('.res.conv'),
       items: group.map(gid => {
         const gb = find(gid), ge = els.get(gid);
         return gb && ge ? { b: gb, el: ge, bx: gb.x, by: gb.y } : null;
@@ -3237,9 +3530,46 @@ canvas.addEventListener('pointerdown', e => {
   }
   if (selected.size) { clearSelection(); return; }   // a click on empty grid first just drops the highlight
   const c0 = canvasPoint(e);
-  const pt = alignPoint(c0.x - 8, c0.y - 12);
+  setMark(alignPoint(c0.x - 8, c0.y - 12));          // a block starts here on a double click or when you type
+});
+canvas.addEventListener('dblclick', e => {
+  if (e.button !== 0 || e.target.closest('.blk') || !gridMark) return;
+  const pt = gridMark;
+  clearMark();
   createBlock(insertMode, pt.x, pt.y);
 });
+
+/* ---------- the spot a single click on empty grid marks ---------- */
+let gridMark = null;
+const markEl = document.createElement('div');
+markEl.className = 'gridmark';
+markEl.setAttribute('aria-hidden', 'true');
+function setMark(pt) {
+  gridMark = pt;
+  if (!markEl.isConnected) canvas.appendChild(markEl);
+  markEl.style.left = pt.x + 9 + 'px';
+  markEl.style.top = pt.y + 6 + 'px';
+  markEl.hidden = false;
+  // keys go to the sheet, not to a toolbar button that still has the focus (Space would press it)
+  if (document.activeElement && document.activeElement !== document.body && !canvas.contains(document.activeElement)) document.activeElement.blur();
+}
+function clearMark() { gridMark = null; markEl.hidden = true; }
+/** Typing after a single click: open a block at the mark with the typed character (Enter: an empty block). */
+function typeAtMark(ch) {
+  const pt = gridMark;
+  clearMark();
+  const type = ch && (insertMode === 'plot' || insertMode === 'find') ? 'math' : insertMode;
+  createBlock(type, pt.x, pt.y);
+  if (!ch || !editing || type !== editing.input.closest('.blk').classList[1]) return;
+  const inp = editing.input;
+  inp.focus({ preventScroll: true });                    // at once, so fast typing goes on in the block
+  const colon = type === 'math' && ch === ':';
+  inp.value = colon ? ':=' : ch;
+  inp.setSelectionRange(inp.value.length, inp.value.length);
+  onEdInput({ target: inp });
+  if (colon && editing) editing.autoColon = 2;
+  if (editing && editing.input === inp) UnitHelper.update(inp);
+}
 function updateMarquee() {
   const p = toCanvas(marquee.cx, marquee.cy);
   const x = Math.min(p.x, marquee.x0), y = Math.min(p.y, marquee.y0);
@@ -3346,7 +3676,7 @@ canvas.addEventListener('pointerup', e => {
     sizeCanvas();
     animateMoves(before);
   } else if (d.toggle) toggleSel(d.id);
-  else { clearSelection(); startEdit(d.id); }
+  else { clearSelection(); if (!(d.res && UnitConv.open(d.id, d.res))) startEdit(d.id); }
 });
 canvas.addEventListener('pointercancel', () => {
   autoScroll.stop();
@@ -3396,6 +3726,7 @@ const Palette = (() => {
       ["'u", "'", "Unit: 15'kN"], ['→ unit', ' to ', 'Convert result to a unit: … to kN*m', 'fn'], ["= 'u", " = '", "Show result in a unit (= 'N*m)", 'fn'],
       ['x.□', '.', 'Subscript: t.1 → t₁'], ['if', 'if(|; a; b)', 'Condition: if(test; value if true; value if false)', 'fn'],
       ['solve', ' := solve(| = 0) =', 'Solve: a, b := solve(eq1; eq2) = (put the unknowns before :=)', 'fn'],
+      ['✓ check', 'if(| <= ; "OK"; "NOK") =', 'Check: if(σ <= k; "OK"; "NOK") = shows OK in green or NOK in red', 'fn'],
     ] },
     { id: 'greek', title: 'Greek letters', cols: 6, items: [
       ...'α β γ δ ε ζ η θ ϑ ι κ λ μ ν ξ π ρ σ τ υ φ χ ψ ω'.split(' ').map(c => [c, c, '']),
@@ -3408,6 +3739,22 @@ const Palette = (() => {
       ['§Power · rotation'], U('kW', "'kW"), U('W', "'W"), U('rpm', "'rpm"), U('rad/s', "'rad/s"),
       ['§Angle · time'], U('deg', "'deg"), U('rad', "'rad"), U('s', "'s"), U('min', "'min"),
       ['§Mass · energy'], U('kg', "'kg"), U('t', "'tonne", 'Unit tonne'), U('J', "'J"), U('kWh', "'kWh"),
+    ] },
+    { id: 'const', title: 'Constants', cols: 3, items: [
+      ['g', "9.80665'm/s^2", 'Standard gravity g = 9.80665 m/s²', 'unit'], ['π', 'π', 'pi'], ['e', 'e', 'Euler number e'],
+      ['E steel', "210'GPa", 'Young’s modulus of steel', 'unit'], ['G steel', "81'GPa", 'Shear modulus of steel', 'unit'],
+      ['ρ steel', "7850'kg/m^3", 'Density of steel', 'unit'],
+      ['E alu', "70'GPa", 'Young’s modulus of aluminium', 'unit'], ['G alu', "26'GPa", 'Shear modulus of aluminium', 'unit'],
+      ['ρ alu', "2700'kg/m^3", 'Density of aluminium', 'unit'],
+      ['E cast iron', "100'GPa", 'Young’s modulus of grey cast iron (80–120 GPa)', 'unit'], ['E copper', "120'GPa", 'Young’s modulus of copper', 'unit'],
+      ['ν steel', '0.3', 'Poisson’s ratio of steel', 'unit'],
+    ] },
+    { id: 'tpl', title: 'Templates', cols: 2, items: [
+      ['Beam, central load', '@tpl:beam', 'Simply supported beam: moment, stress, deflection, checks', 'fn wide'],
+      ['Shaft in torsion', '@tpl:shaft', 'Torsional stress and angle of twist, check', 'fn wide'],
+      ['Bolt (thread)', '@tpl:bolt', 'Bolt in tension: stress in the core of the thread, minimum diameter', 'fn wide'],
+      ['Fillet weld', '@tpl:weld', 'Two fillet welds in shear', 'fn wide'],
+      ['Cross-sections', '@tpl:sections', 'Circle, tube, rectangle: A, I, W', 'fn wide'],
     ] },
     { id: 'arith', title: 'Numbers & operators', cols: 5, items: [
       ['7', '7', '', 'num'], ['8', '8', '', 'num'], ['9', '9', '', 'num'], ['÷', '/', 'Divide'], ['(■)', '(|)', 'Parentheses'],
@@ -3516,6 +3863,7 @@ const Palette = (() => {
       return;
     }
     const btn = e.target.closest('.pal-grid button');
+    if (btn && btn.dataset.ins.startsWith('@tpl:')) { insertTemplate(btn.dataset.ins.slice(5)); return; }
     if (btn && btn.dataset.ins[0] === '@') { insertPlot(btn.dataset.ins.slice(1)); return; }
     if (btn) insert(btn.dataset.ins);
   });
@@ -3840,6 +4188,89 @@ function insertPlot(type = 'plot') {
   if (anchor) newBlockBelow(anchor, type);
   else createBlock(type, 40, 40);
   if (editing) els.get(editing.id).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/* ---------- templates: ready blocks for common checks, inserted below the sheet ---------- */
+const TEMPLATES = {
+  beam: [
+    ['H', 'Simply supported beam, central load'],
+    ["F := 10'kN", "L := 2'm", "E := 210'GPa"],
+    ["I := 8360'cm^4", "W := 557'cm^3", "k.g := 150'MPa"],
+    ['M.max := F*L/4 to kN*m ='],
+    ['σ.g := M.max/W to MPa ='],
+    ['f.max := F*L^3/(48*E*I) to mm =', 'f.allow := L/300 to mm ='],
+    ['bending := if(σ.g <= k.g; "OK"; "NOK") =', 'deflection := if(f.max <= f.allow; "OK"; "NOK") ='],
+  ],
+  shaft: [
+    ['H', 'Shaft in torsion'],
+    ["T := 250'N*m", "d := 30'mm", "L := 500'mm"],
+    ["G := 81'GPa", "k.s := 60'MPa"],
+    ['W.o := π*d^3/16 to mm^3 =', 'I.o := π*d^4/32 to mm^4 ='],
+    ['τ.s := T/W.o to MPa ='],
+    ["φ := T*L/(G*I.o)*1'rad to deg ="],
+    ['torsion := if(τ.s <= k.s; "OK"; "NOK") ='],
+  ],
+  bolt: [
+    ['H', 'Bolt in tension (thread)'],
+    ["F := 12'kN", "d.3 := 9.853'mm", "k.r := 160'MPa"],
+    ['T', 'd.3 is the core diameter of the thread (M12: 9.853 mm)'],
+    ['A.3 := π*d.3^2/4 to mm^2 ='],
+    ['σ.r := F/A.3 to MPa ='],
+    ['d.min := sqrt(4*F/(π*k.r)) to mm ='],
+    ['bolt := if(σ.r <= k.r; "OK"; "NOK") ='],
+  ],
+  weld: [
+    ['H', 'Fillet weld in shear'],
+    ["F := 40'kN", "a := 5'mm", "l.w := 120'mm", "k.t := 100'MPa"],
+    ['T', 'Two fillet welds with throat a and length l.w each'],
+    ['A.w := 2*a*l.w to mm^2 ='],
+    ['τ.w := F/A.w to MPa ='],
+    ['weld := if(τ.w <= k.t; "OK"; "NOK") ='],
+  ],
+  sections: [
+    ['H', 'Cross-sections'],
+    ['T', 'Circle'],
+    ["d.c := 40'mm"],
+    ['A.c := π*d.c^2/4 to mm^2 =', 'I.c := π*d.c^4/64 to mm^4 =', 'W.c := π*d.c^3/32 to mm^3 ='],
+    ['T', 'Tube'],
+    ["D.t := 60'mm", "d.t := 50'mm"],
+    ['A.t := π*(D.t^2 - d.t^2)/4 to mm^2 =', 'I.t := π*(D.t^4 - d.t^4)/64 to mm^4 =', 'W.t := 2*I.t/D.t to mm^3 ='],
+    ['T', 'Rectangle b × h (bending about the axis parallel to b)'],
+    ["b.r := 20'mm", "h.r := 40'mm"],
+    ['A.r := b.r*h.r to mm^2 =', 'I.r := b.r*h.r^3/12 to mm^4 =', 'W.r := b.r*h.r^2/6 to mm^3 ='],
+  ],
+};
+function insertTemplate(key) {
+  const rows = TEMPLATES[key];
+  if (!rows) return;
+  if (editing) commitEdit();
+  const s0 = snapshot();
+  const g = Pages.geom(), last = ordered().slice(-1)[0];
+  const lastEl = last && els.get(last.id);
+  const [col, row0] = last ? Pages.cellOf(last, g) : [0, 0];
+  const x0 = col * g.pw + 40;
+  let y = last && lastEl ? snap(last.y + lastEl.offsetHeight + 30) : 40, row = last ? row0 : 0;
+  const made = rows.map(rw => (rw[0] === 'H' || rw[0] === 'T'
+    ? [{ id: uid(), type: rw[0] === 'H' ? 'heading' : 'text', x: x0, y: 0, src: rw[1] }]
+    : rw.map(src => ({ id: uid(), type: 'math', x: x0, y: 0, src }))));
+  sheet.blocks.push(...made.flat());
+  refresh();                                            // measure the blocks, then lay them out row by row
+  for (const line of made) {
+    let x = x0, h = 0;
+    for (const b of line) {
+      const w = els.get(b.id).offsetWidth;
+      if (x > x0 && x + w > (col + 1) * g.pw - 30) { y = snap(y + h + 12); x = x0; h = 0; }
+      if (y + els.get(b.id).offsetHeight > (row + 1) * g.ph - 20) { row++; y = row * g.ph + 40; }
+      b.x = snap(x); b.y = snap(y);
+      x += w + 30; h = Math.max(h, els.get(b.id).offsetHeight);
+    }
+    y = snap(y + h + (line[0].type === 'heading' ? 16 : 12));
+  }
+  pushUndo(s0);
+  refresh();
+  const first = els.get(made[0][0].id);
+  if (first) first.scrollIntoView({ block: 'start', inline: 'nearest' });
+  setStatus('Template inserted (Ctrl+Z removes it)');
 }
 
 /* =====================================================================
@@ -4574,7 +5005,7 @@ $('#export').addEventListener('click', async () => {
   if (editing) commitEdit();
   const data = JSON.stringify({
     app: 'EngCalc', version: 1, settings,
-    blocks: sheet.blocks.map(({ type, x, y, src }) => ({ type, x, y, src })),
+    blocks: sheet.blocks.map(outBlock),
   }, null, 2);
   const d = new Date(), p = n => String(n).padStart(2, '0');
   const name = `engcalc-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
@@ -5157,7 +5588,7 @@ const SaveHTML = (() => {
     const docId = (embeddedDoc && embeddedDoc.docId) || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
     const data = JSON.stringify({
       app: 'EngCalc', version: APP_VERSION, docId, savedAt: Date.now(), settings,
-      blocks: sheet.blocks.map(({ type, x, y, src }) => ({ type, x, y, src })),
+      blocks: sheet.blocks.map(outBlock),
     }).replace(/</g, '\\u003c');
     // Only touch the <head>: the app's own code below contains these tag texts as strings.
     const cut = html.indexOf('</head>');
@@ -5194,6 +5625,7 @@ $('#saveHtml').addEventListener('click', () => { $('#saveDlg').returnValue = '';
 $('#saveDlg').addEventListener('close', () => {
   const v = $('#saveDlg').returnValue;
   if (v === 'offline' || v === 'online') SaveHTML.save(v === 'offline');
+  else if (v === 'link') ShareLink.copy();
 });
 
 $('#importSm').addEventListener('click', () => $('#fileSm').click());
@@ -5301,7 +5733,8 @@ function buildPrintView(o) {
       if (!el) continue;
       const cl = el.cloneNode(true);
       cl.querySelectorAll('.grip, .del, .ed, .live').forEach(n => n.remove());
-      cl.classList.remove('editing', 'dragging', 'cross', 'sel');
+      cl.classList.remove('editing', 'dragging', 'cross', 'sel', 'folded');
+      cl.style.transform = '';
       cl.removeAttribute('title');
       cl.style.left = (b.x - c * g.pw) + 'px';
       cl.style.top = (b.y - r * g.ph) + 'px';
@@ -5405,6 +5838,13 @@ document.addEventListener('keydown', e => {
   if (!(e.target.closest && e.target.closest('dialog')) && View.key(e, !!editing || !!(inField && !/^BUTTON$/.test(e.target.tagName)))) return;
   if (editing) return;
   if (e.target.closest && e.target.closest('dialog, select, input')) return;
+  if (gridMark && !e.isComposing) {
+    const altGr = e.ctrlKey && e.altKey;                // Polish letters (ą, ł …) come with AltGr = Ctrl+Alt
+    if (e.key === 'Escape') { e.preventDefault(); clearMark(); return; }
+    if ((e.key === 'Enter' && !mod) || (e.key.length === 1 && (altGr || (!mod && !e.altKey)))) {
+      e.preventDefault(); typeAtMark(e.key === 'Enter' ? '' : e.key); return;
+    }
+  }
   if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selected.size) { e.preventDefault(); deleteSelected(); return; }
   if (mod && !e.shiftKey && e.key.toLowerCase() === 'a') { e.preventDefault(); selectAll(); return; }
@@ -5627,8 +6067,9 @@ else sheet.blocks = sampleBlocks();
 syncSettingsUI();
 refresh();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeCanvas);
+ShareLink.openFromHash();
 
-window.EngCalc = { APP_VERSION, pristineHtml: () => PRISTINE_HTML, Pre, Engine, Tex, Plot, Find, tidy, SMathImport, SMathExport, SaveHTML, selfTest, get sheet() { return sheet; } };
+window.EngCalc = { APP_VERSION, pristineHtml: () => PRISTINE_HTML, Pre, Engine, Tex, Plot, Find, tidy, SMathImport, SMathExport, SaveHTML, ShareLink, UnitConv, insertTemplate, selfTest, get sheet() { return sheet; } };
 })();
 </script>
 </body>

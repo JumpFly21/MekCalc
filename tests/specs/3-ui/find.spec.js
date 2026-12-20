@@ -75,7 +75,7 @@ test('form: insert from the palette below a result, type, Done, and it stays aft
   const { page } = app;
   await loadSheet(page, [math(20, 'a := 1'), math(60, 'y := a^2 =')]);
   await page.locator('#insMode [data-mode="find"]').click();
-  await page.locator('#canvas').click({ position: { x: 60, y: 200 } });
+  await page.locator('#canvas').dblclick({ position: { x: 60, y: 200 } });
   await page.locator('.fe-vary').fill('a = 1..5');
   await page.locator('.fe-want').fill('y = 8..17');
   await expect(page.locator('.find-hd')).toContainText('2 of 5 fit');         // live preview

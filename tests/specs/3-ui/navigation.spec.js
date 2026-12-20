@@ -44,7 +44,7 @@ test.describe('Navigation', () => {
     await page.selectOption('#zoomSel', '150');
     await page.locator('#wrap').evaluate(w => w.scrollTo(0, 0));
     const c = await page.locator('#canvas').boundingBox();
-    await page.mouse.click(c.x + 400 * 1.5, c.y + 300 * 1.5);
+    await page.mouse.dblclick(c.x + 400 * 1.5, c.y + 300 * 1.5);
     const ed = page.locator('.blk .ed');
     await expect(ed).toBeFocused();
     const id = await ed.evaluate(e => e.closest('.blk').dataset.id);
